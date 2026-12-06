@@ -1,13 +1,12 @@
-## REMOVED Requirements
+## MODIFIED Requirements
 
-### Requirement: Model assets use correct filenames
-**Reason**: Model files are selected from a user-imported archive rather than loaded from the Flutter asset bundle.
-**Migration**: Import the published model ZIP through Model Information or the plant identification setup state.
+### Requirement: Model loading uses installed packages
+The system SHALL load the identification model from the installed user-managed package as defined by `plant-model-management`, not from bundled assets. Loading and inference SHALL require the persisted plant identification setting to be enabled.
 
-### Requirement: Identity-based cache invalidation
-**Reason**: There is no longer a bundled model identity to compare against an OS cache.
-**Migration**: The imported package's own metadata identifies the installed model; validation and atomic replacement are defined by `plant-model-management`.
+#### Scenario: Loading resolves to installed package
+- **WHEN** plant identification is enabled and initializes the model
+- **THEN** it uses the active installed package or reports the model as absent
 
-### Requirement: Tests use correct asset paths
-**Reason**: Tests now exercise archive import and the installed model store rather than mocking model asset paths.
-**Migration**: Test the four-entry ZIP contract and installed package lifecycle.
+#### Scenario: Identification is disabled
+- **WHEN** a caller requests model loading while plant identification is disabled
+- **THEN** the system reports that identification is disabled without creating a session

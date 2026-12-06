@@ -1,4 +1,4 @@
-## ADDED Requirements
+## MODIFIED Requirements
 
 ### Requirement: Model archive is a separate release artifact
 The release workflow SHALL generate the ONNX model ZIP separately from the Android app build. Building the APK, including an F-Droid build, SHALL NOT require model export or bundle ONNX weights.

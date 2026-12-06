@@ -1,9 +1,3 @@
-## REMOVED Requirements
-
-### Requirement: Model metadata asset
-**Reason**: Installed model metadata comes from the imported package rather than a bundled `model_meta.json` asset.
-**Migration**: Read `onnx_export_info.json` from the installed package and retain static source/license details when no model is installed.
-
 ## MODIFIED Requirements
 
 ### Requirement: Model info page displays metadata
@@ -51,10 +45,8 @@ The system SHALL provide a navigation entry from the settings page and More > Ab
 - **WHEN** the user taps "Model Information" in settings or About, or follows the missing-model action
 - **THEN** the Model Information page is displayed
 
-## ADDED Requirements
-
 ### Requirement: Metadata reflects installation state
-The system SHALL derive installed model revision, input/output details, label count, and confidence behavior from the active package's `onnx_export_info.json`. Static source and license information SHALL remain available when no model is installed.
+The system SHALL derive installed model revision, input/output details, label count, and confidence behavior from the active package's `onnx_export_info.json`; confidence behavior is the `output_semantics` string, which describes logits and app-side softmax. Static source and license information SHALL remain available when no model is installed.
 
 #### Scenario: Model metadata is available without a model
 - **WHEN** the Model Information page loads and no model is installed
@@ -63,4 +55,5 @@ The system SHALL derive installed model revision, input/output details, label co
 
 #### Scenario: Installed model metadata is shown
 - **WHEN** a valid model package is installed
-- **THEN** the page displays its source revision, input dimensions, label count, and confidence behavior from the package metadata
+- **THEN** the page displays its source revision, input dimensions, and label count from the package metadata
+- **AND** confidence behavior comes from the `output_semantics` field

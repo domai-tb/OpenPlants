@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: ONNX session lifecycle
-The system SHALL create a single ONNX Runtime session from the installed model package on first use and reuse it for all subsequent inference calls. The session SHALL be disposed when the plant identification feature is no longer needed and closed before its package is replaced or removed.
+The system SHALL create a single ONNX Runtime session from the installed model package on first use and reuse it for all subsequent inference calls. The session SHALL be disposed when the plant identification feature is no longer needed and closed before its package is replaced or removed. Disable, replace, and remove SHALL block new inference, wait for in-flight inference to finish, await session closure, and invalidate cached labels before changing package files.
 
 #### Scenario: Session initialization on first inference
 - **WHEN** the classifier receives its first inference request and a model is installed
@@ -14,6 +14,11 @@ The system SHALL create a single ONNX Runtime session from the installed model p
 #### Scenario: Session disposal
 - **WHEN** the classifier is disposed or the active package is about to change
 - **THEN** the ONNX Runtime session and all associated native resources are released
+
+#### Scenario: Package changes during inference
+- **WHEN** replacement or removal is requested during inference
+- **THEN** the operation waits for inference to finish and closes the session before changing files
+- **AND** the next inference uses labels and graph from the same active package
 
 #### Scenario: No model is installed
 - **WHEN** the classifier receives an inference request without an installed model
@@ -33,14 +38,6 @@ The system SHALL load `labels.json` from the same installed model package as the
 #### Scenario: Missing labels file
 - **WHEN** `labels.json` cannot be found or parsed in the installed package
 - **THEN** the system returns an initialization error with a descriptive message
-
-## REMOVED Requirements
-
-### Requirement: Cached ONNX assets match bundled model identity
-**Reason**: There is no longer a bundled model whose identity invalidates an OS cache.
-**Migration**: Import and validate a complete package as specified by `plant-model-management`.
-
-## ADDED Requirements
 
 ### Requirement: Classifier package files stay paired
 The classifier SHALL use the model graph, external data, metadata, and labels from one active installation. It SHALL NOT combine a model graph from one package with labels from another package.
