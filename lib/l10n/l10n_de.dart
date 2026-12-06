@@ -1,5 +1,8 @@
+// ignore_for_file: deprecated_member_use
+
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'l10n.dart';
 
 // ignore_for_file: type=lint
@@ -1710,8 +1713,7 @@ class AppLocalizationsDe extends AppLocalizations {
       locale: localeName,
       other:
           'Diesem Raum sind $count Pflanzen zugeordnet. Sie werden beim Löschen des Raums entfernt.',
-      one:
-          'Diesem Raum ist 1 Pflanze zugeordnet. Sie wird beim Löschen des Raums entfernt.',
+      one: 'Diesem Raum ist 1 Pflanze zugeordnet. Sie wird beim Löschen des Raums entfernt.',
     );
     return '$_temp0';
   }

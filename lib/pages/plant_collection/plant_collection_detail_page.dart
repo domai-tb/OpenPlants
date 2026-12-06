@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:openplants/core/app_scope.dart';
@@ -982,7 +982,7 @@ class _PlantCollectionDetailPageState extends State<PlantCollectionDetailPage> {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: _photos.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (context, index) {
                 final photo = _photos[index];
                 return GestureDetector(
@@ -994,7 +994,7 @@ class _PlantCollectionDetailPageState extends State<PlantCollectionDetailPage> {
                       width: 80,
                       height: 80,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
+                      errorBuilder: (_, _, _) => Container(
                         width: 80,
                         height: 80,
                         color: theme.colorScheme.surfaceContainerHighest,

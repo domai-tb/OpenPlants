@@ -86,18 +86,13 @@ class LocalCollectionCodec<T> {
   }
 
   LocalCollectionCodec({
-    required SharedPreferences prefs,
-    required String key,
-    required T Function(Map<String, dynamic>) fromJson,
-    required Map<String, dynamic> Function(T) toJson,
-    RecordMigrator? migrator,
-    Object Function(T)? keyExtractor,
-  })  : _prefs = prefs,
-        _key = key,
-        _fromJson = fromJson,
-        _toJson = toJson,
-        _migrator = migrator,
-        _keyExtractor = keyExtractor;
+    required this._prefs,
+    required this._key,
+    required this._fromJson,
+    required this._toJson,
+    this._migrator,
+    this._keyExtractor,
+  });
 
   /// Whether mutations are currently blocked due to a prior decode failure.
   bool get isBlocked => _blocked;

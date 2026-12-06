@@ -8,8 +8,8 @@ class PlantClassifierRepository {
   final PlantClassifierDatasource _dataSource;
 
   const PlantClassifierRepository({
-    required PlantClassifierDatasource dataSource,
-  }) : _dataSource = dataSource;
+    required this._dataSource,
+  });
 
   /// Classifies a plant image from raw bytes.
   Future<ClassificationResult> classifyImage(Uint8List imageBytes) {

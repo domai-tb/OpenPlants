@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -6,6 +6,7 @@ import 'package:openplants/core/app_scope.dart';
 import 'package:openplants/core/injection.dart';
 import 'package:openplants/core/settings.dart';
 import 'package:openplants/l10n/l10n.dart';
+import 'package:openplants/l10n/l10n_x.dart';
 import 'package:openplants/pages/plant_identification/plant_identification_page.dart';
 import 'package:openplants/widgets/inline_camera_preview.dart';
 
@@ -24,7 +25,7 @@ void main() {
       settings: sl<SettingsController>(),
       services: sl(),
       child: MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: Builder(

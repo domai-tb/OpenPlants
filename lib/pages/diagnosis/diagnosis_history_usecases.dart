@@ -5,7 +5,7 @@ import 'package:openplants/pages/diagnosis/diagnosis_result_entity.dart';
 class DiagnosisHistoryUseCases {
   final DiagnosisRepository _repository;
 
-  const DiagnosisHistoryUseCases({required DiagnosisRepository repository}) : _repository = repository;
+  const DiagnosisHistoryUseCases({required this._repository});
 
   /// Returns all diagnosis results, newest first.
   Future<List<DiagnosisResultEntity>> getAllResults() {

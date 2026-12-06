@@ -2,7 +2,7 @@
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Wrap a child with this widget in order to animate the child on build.
 /// Can be used in combination by setting a different offset.
@@ -105,7 +105,7 @@ class AnimatedEntryState extends State<AnimatedEntry> with SingleTickerProviderS
       opacity: _fadeAnimation,
       child: AnimatedBuilder(
         animation: _positionAnimation,
-        builder: (_, __) => Transform.translate(
+        builder: (_, _) => Transform.translate(
           offset: Offset(0, _positionAnimation.value * (-1)),
           child: widget.child,
         ),

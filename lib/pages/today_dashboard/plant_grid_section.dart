@@ -1,6 +1,6 @@
 import 'dart:io' show File;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:openplants/core/app_scope.dart';
 import 'package:openplants/core/constants.dart';
@@ -178,7 +178,7 @@ class PlantGridSectionState extends State<PlantGridSection> {
                     ? Image.file(
                         File(plant.photoPath!),
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => _plantPlaceholder(theme),
+                        errorBuilder: (_, _, _) => _plantPlaceholder(theme),
                       )
                     : _plantPlaceholder(theme),
               ),

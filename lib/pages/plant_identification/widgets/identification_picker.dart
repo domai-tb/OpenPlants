@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:openplants/l10n/l10n_x.dart';
 import 'package:openplants/pages/plant_identification/classifier/classification_result.dart';

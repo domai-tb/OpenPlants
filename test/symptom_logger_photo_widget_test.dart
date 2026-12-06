@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,6 +9,7 @@ import 'package:openplants/core/app_scope.dart';
 import 'package:openplants/core/app_services.dart';
 import 'package:openplants/core/settings.dart';
 import 'package:openplants/l10n/l10n.dart';
+import 'package:openplants/l10n/l10n_x.dart';
 import 'package:openplants/pages/diagnosis/diagnosis_item_entity.dart';
 import 'package:openplants/pages/symptom_logger/symptom_logger_item_entity.dart';
 import 'package:openplants/pages/symptom_logger/symptom_logger_page.dart';
@@ -101,7 +102,7 @@ Widget _buildApp(SettingsController settings, _TestSymptomLoggerUseCases usecase
     services: _TestServices(symptomLogger: usecases),
     child: MaterialApp(
       locale: const Locale('en'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Builder(
         builder: (context) => Scaffold(

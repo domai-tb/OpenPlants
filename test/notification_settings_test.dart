@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -6,6 +6,7 @@ import 'package:openplants/core/app_scope.dart';
 import 'package:openplants/core/injection.dart' as ic;
 import 'package:openplants/core/settings.dart';
 import 'package:openplants/l10n/l10n.dart';
+import 'package:openplants/l10n/l10n_x.dart';
 import 'package:openplants/pages/notifications/notification_settings_page.dart';
 
 void main() {
@@ -23,7 +24,7 @@ void main() {
     testWidgets('shows master toggle', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: AppScope(
             settings: settings,

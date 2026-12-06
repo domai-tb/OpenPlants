@@ -13,9 +13,8 @@ class SymptomLoggerRepository {
   final SymptomLoggerDataSource _dataSource;
   final Uuid _uuid;
 
-  SymptomLoggerRepository({required SymptomLoggerDataSource dataSource})
-      : _dataSource = dataSource,
-        _uuid = const Uuid();
+  SymptomLoggerRepository({required this._dataSource})
+      : _uuid = const Uuid();
 
   /// Returns all symptom entries for a plant, newest first.
   Future<List<SymptomLogEntry>> getAllByPlant(String plantId) => _dataSource.getAllByPlant(plantId);

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -8,6 +8,7 @@ import 'package:openplants/core/app_scope.dart';
 import 'package:openplants/core/injection.dart';
 import 'package:openplants/core/settings.dart';
 import 'package:openplants/l10n/l10n.dart';
+import 'package:openplants/l10n/l10n_x.dart';
 import 'package:openplants/pages/home/widgets/page_navigation_animation.dart';
 import 'package:openplants/pages/today_dashboard/today_dashboard_page.dart';
 import 'package:openplants/widgets/app_search_bar.dart';
@@ -39,7 +40,7 @@ void main() {
       services: sl(),
       child: MaterialApp(
         locale: const Locale('en'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: TodayDashboardPage(
           mainNavigatorKey: GlobalKey<NavigatorState>(),

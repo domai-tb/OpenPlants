@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:openplants/widgets/custom_button.dart';
 
 class SideNavBarItem extends StatelessWidget {

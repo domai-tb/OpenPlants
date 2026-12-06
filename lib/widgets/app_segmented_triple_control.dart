@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// This widget allows the user to pick between three options.
 /// It is a linear set of three segments, each of which functions as a button.

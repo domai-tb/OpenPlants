@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:openplants/core/app_scope.dart';
 import 'package:openplants/core/settings.dart';

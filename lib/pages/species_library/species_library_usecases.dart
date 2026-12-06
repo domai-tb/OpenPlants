@@ -5,7 +5,7 @@ import 'package:openplants/pages/species_library/species_library_repository.dart
 class SpeciesLibraryUsecases {
   final SpeciesLibraryRepository _repository;
 
-  const SpeciesLibraryUsecases({required SpeciesLibraryRepository repository}) : _repository = repository;
+  const SpeciesLibraryUsecases({required this._repository});
 
   /// Returns all species in the library.
   Future<List<SpeciesEntity>> getAllSpecies() => _repository.listAll();

@@ -35,18 +35,13 @@ class NotificationReconciler {
   Future<void> _pendingSync = Future<void>.value();
 
   NotificationReconciler({
-    required NotificationRepository repository,
-    required NotificationUsecases usecases,
-    required CareScheduleRepository careRepository,
-    required CareScheduleUsecases careSchedule,
-    required SettingsController settings,
-    required LocaleService localeService,
-  })  : _repository = repository,
-        _usecases = usecases,
-        _careRepository = careRepository,
-        _careSchedule = careSchedule,
-        _settings = settings,
-        _localeService = localeService;
+    required this._repository,
+    required this._usecases,
+    required this._careRepository,
+    required this._careSchedule,
+    required this._settings,
+    required this._localeService,
+  });
 
   /// Serialize triggers and keep notification failures from failing saved user actions.
   Future<void> reconcileSafely() {

@@ -14,12 +14,10 @@ class SymptomLoggerUseCases {
   final AutoDiagnosisService? _autoDiagnosis;
 
   const SymptomLoggerUseCases({
-    required SymptomLoggerRepository repository,
-    required PlantCollectionUsecases plantCollection,
-    AutoDiagnosisService? autoDiagnosis,
-  })  : _repository = repository,
-        _plantCollection = plantCollection,
-        _autoDiagnosis = autoDiagnosis;
+    required this._repository,
+    required this._plantCollection,
+    this._autoDiagnosis,
+  });
 
   /// Logs a new symptom entry for a plant.
   ///

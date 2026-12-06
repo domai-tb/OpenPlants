@@ -18,14 +18,11 @@ class AutoDiagnosisService {
   final RoomProfilesUsecases? _roomProfiles;
 
   const AutoDiagnosisService({
-    required DiagnosisRepository repository,
-    required DiagnosisEngine engine,
-    PlantCollectionUsecases? plantCollection,
-    RoomProfilesUsecases? roomProfiles,
-  })  : _repository = repository,
-        _engine = engine,
-        _plantCollection = plantCollection,
-        _roomProfiles = roomProfiles;
+    required this._repository,
+    required this._engine,
+    this._plantCollection,
+    this._roomProfiles,
+  });
 
   /// Runs diagnosis for [entry] and saves the result if there are ranked causes.
   ///

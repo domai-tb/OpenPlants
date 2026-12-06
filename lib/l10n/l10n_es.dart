@@ -1,5 +1,8 @@
+// ignore_for_file: deprecated_member_use
+
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'l10n.dart';
 
 // ignore_for_file: type=lint
@@ -1713,8 +1716,7 @@ class AppLocalizationsEs extends AppLocalizations {
       locale: localeName,
       other:
           'Esta habitación tiene $count plantas asignadas. Se quitarán sus asignaciones al eliminar la habitación.',
-      one:
-          'Esta habitación tiene 1 planta asignada. Se quitará su asignación al eliminar la habitación.',
+      one: 'Esta habitación tiene 1 planta asignada. Se quitará su asignación al eliminar la habitación.',
     );
     return '$_temp0';
   }

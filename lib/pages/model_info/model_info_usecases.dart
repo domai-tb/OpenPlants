@@ -5,7 +5,7 @@ import 'package:openplants/pages/model_info/model_info_repository.dart';
 class ModelInfoUseCase {
   final ModelInfoRepository _repository;
 
-  const ModelInfoUseCase({required ModelInfoRepository repository}) : _repository = repository;
+  const ModelInfoUseCase({required this._repository});
 
   /// Returns the model metadata.
   Future<ModelInfoItem> getModelInfo() => _repository.getModelInfo();

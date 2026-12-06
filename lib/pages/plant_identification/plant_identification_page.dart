@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:openplants/core/app_scope.dart';
 import 'package:openplants/l10n/l10n_x.dart';
@@ -242,7 +242,7 @@ class _PlantIdentificationPageState extends State<PlantIdentificationPage> {
                     right: 20,
                   ),
                   itemCount: predictions.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
                     return SpeciesResultCard(
                       prediction: predictions[index],

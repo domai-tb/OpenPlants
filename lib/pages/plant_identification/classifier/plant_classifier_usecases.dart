@@ -8,8 +8,8 @@ class PlantClassifierUsecases {
   final PlantClassifierRepository _repository;
 
   const PlantClassifierUsecases({
-    required PlantClassifierRepository repository,
-  }) : _repository = repository;
+    required this._repository,
+  });
 
   /// Classifies a plant image from raw bytes.
   Future<ClassificationResult> classifyImage(Uint8List imageBytes) {

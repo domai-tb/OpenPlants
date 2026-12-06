@@ -6,9 +6,7 @@ class PlantNamesUsecases {
   final PlantNamesRepository _repository;
   final LocaleService? _localeService;
 
-  const PlantNamesUsecases({required PlantNamesRepository repository, LocaleService? localeService})
-      : _repository = repository,
-        _localeService = localeService;
+  const PlantNamesUsecases({required this._repository, this._localeService});
 
   /// Returns the localized display name for [speciesId].
   ///
