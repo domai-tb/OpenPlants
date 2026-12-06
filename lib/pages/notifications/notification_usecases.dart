@@ -27,7 +27,9 @@ class NotificationUsecases {
   /// Initialize the notification plugin.
   Future<NotificationPayload?> initialize({required void Function(NotificationPayload) onNotificationTap}) async {
     // Status bar icons are alpha-masked, so use the monochrome drawable, not the colored foreground.
-    const androidSettings = AndroidInitializationSettings('@drawable/ic_launcher_monochrome');
+    // Bare resource name: the `@drawable/` prefix is only resolved from API 28,
+    // while the app supports API 26.
+    const androidSettings = AndroidInitializationSettings('ic_launcher_monochrome');
     const iosSettings = DarwinInitializationSettings(
       requestAlertPermission: false,
       requestBadgePermission: false,

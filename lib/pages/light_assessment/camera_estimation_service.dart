@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -33,6 +34,9 @@ class CameraEstimationService {
   List<CameraDescription>? _cameras;
   DateTime _lastFrameProcessed = DateTime(2000);
   bool _frameStreamActive = false;
+
+  /// Whether a frame is being analysed on a background isolate.
+  bool _frameInFlight = false;
 
   /// Minimum interval between frame processing (1–2 FPS target).
   static const Duration _frameInterval = Duration(milliseconds: 600);
@@ -104,22 +108,39 @@ class CameraEstimationService {
   }
 
   /// Process a single [CameraImage] frame, throttled to ~1–2 FPS.
-  void _processFrame(
+  ///
+  /// Frames arriving while a previous analysis is still running are dropped
+  /// rather than queued, so the UI never waits on a backlog.
+  Future<void> _processFrame(
     CameraImage image,
     void Function(double brightness, LightLevel level, double confidence) onFrame,
-  ) {
+  ) async {
+    if (_frameInFlight) return;
+
     final now = DateTime.now();
     if (now.difference(_lastFrameProcessed) < _frameInterval) return;
     _lastFrameProcessed = now;
 
+    _frameInFlight = true;
     try {
-      final brightness = _computeLuminanceFromYuv(image);
+      final plane = image.planes[0]; // Y plane
+      // Copy: the platform may reuse the frame buffer once this callback returns.
+      final yBytes = Uint8List.fromList(plane.bytes);
+      final width = image.width;
+      final height = image.height;
+      final rowStride = plane.bytesPerRow;
+
+      final brightness = await Isolate.run(() => yuvLuminance(yBytes, width, height, rowStride));
+      if (!_frameStreamActive) return;
+
       final level = BrightnessMapper.mapToLightLevel(brightness);
       final confidence = _estimateConfidence(brightness, image);
 
       onFrame(brightness, level, confidence);
     } catch (_) {
       // Silently skip unprocessable frames
+    } finally {
+      _frameInFlight = false;
     }
   }
 
@@ -136,24 +157,7 @@ class CameraEstimationService {
     final XFile xFile = await _controller!.takePicture();
     final bytes = await xFile.readAsBytes();
 
-    // Decode the image
-    final image = img.decodeImage(bytes);
-    if (image == null) {
-      throw const CameraEstimationException('Failed to decode camera image');
-    }
-
-    // Compute average brightness
-    final brightness = _computeAverageBrightness(image);
-
-    // Map to light level
-    final level = BrightnessMapper.mapToLightLevel(brightness);
-    final description = BrightnessMapper.describeEstimate(level);
-
-    return CameraEstimationResult(
-      level: level,
-      brightness: brightness,
-      description: description,
-    );
+    return _resultForBytes(bytes, decodeError: 'Failed to decode camera image');
   }
 
   /// Estimate light level from an existing photo file.
@@ -162,19 +166,24 @@ class CameraEstimationService {
   /// returning the estimated light level.
   Future<CameraEstimationResult> estimateFromFile(File photoFile) async {
     final bytes = await photoFile.readAsBytes();
-    final image = img.decodeImage(bytes);
-    if (image == null) {
-      throw const CameraEstimationException('Failed to decode photo');
+    return _resultForBytes(bytes, decodeError: 'Failed to decode photo');
+  }
+
+  /// Decodes [bytes] and maps their average brightness on a background isolate.
+  ///
+  /// Throws [CameraEstimationException] with [decodeError] when the bytes are
+  /// not a decodable image.
+  Future<CameraEstimationResult> _resultForBytes(Uint8List bytes, {required String decodeError}) async {
+    final brightness = await Isolate.run(() => imageBrightness(bytes));
+    if (brightness == null) {
+      throw CameraEstimationException(decodeError);
     }
 
-    final brightness = _computeAverageBrightness(image);
     final level = BrightnessMapper.mapToLightLevel(brightness);
-    final description = BrightnessMapper.describeEstimate(level);
-
     return CameraEstimationResult(
       level: level,
       brightness: brightness,
-      description: description,
+      description: BrightnessMapper.describeEstimate(level),
     );
   }
 
@@ -208,74 +217,80 @@ class CameraEstimationService {
   // ---------------------------------------------------------------------------
   // Brightness computation
   // ---------------------------------------------------------------------------
+}
 
-  /// Compute average luminance directly from a YUV_420_888 [CameraImage].
-  ///
-  /// Only the Y (luminance) plane is sampled — no RGB conversion needed.
-  /// Returns a value between 0.0 (dark) and 1.0 (bright).
-  double _computeLuminanceFromYuv(CameraImage image) {
-    final Plane plane = image.planes[0]; // Y plane
-    final Uint8List yBuffer = plane.bytes;
-    final int width = image.width;
-    final int height = image.height;
+/// Compute average luminance directly from a YUV_420_888 Y plane.
+///
+/// Only the Y (luminance) plane is sampled — no RGB conversion needed.
+/// Returns a value between 0.0 (dark) and 1.0 (bright).
+///
+/// Top-level so it can run on a background isolate.
+double yuvLuminance(Uint8List yBytes, int width, int height, int rowStride) {
+  final int step = _sampleStepFor(width, height);
 
-    // Stride may be wider than logical width — account for it.
-    final int rowStride = plane.bytesPerRow;
-    final int step = _sampleStep(width, height);
+  double total = 0;
+  int count = 0;
 
-    double total = 0;
-    int count = 0;
-
-    for (int y = 0; y < height; y += step) {
-      final int rowOffset = y * rowStride;
-      for (int x = 0; x < width; x += step) {
-        total += yBuffer[rowOffset + x];
-        count++;
-      }
+  for (int y = 0; y < height; y += step) {
+    final int rowOffset = y * rowStride;
+    for (int x = 0; x < width; x += step) {
+      total += yBytes[rowOffset + x];
+      count++;
     }
-
-    if (count == 0) return 0;
-    return (total / count) / 255.0;
   }
 
-  /// Compute average brightness from an already-decoded image.
-  ///
-  /// Converts each pixel to grayscale using the luminance formula:
-  /// `L = 0.299R + 0.587G + 0.114B`
-  ///
-  /// Returns a normalized value between 0.0 (dark) and 1.0 (bright).
-  double _computeAverageBrightness(img.Image image) {
-    final int width = image.width;
-    final int height = image.height;
+  if (count == 0) return 0;
+  return (total / count) / 255.0;
+}
 
-    // Sample every Nth pixel for performance on large images
-    final int step = _sampleStep(width, height);
+/// Compute average brightness from encoded image bytes, or null if undecodable.
+///
+/// Converts each pixel to grayscale using the luminance formula:
+/// `L = 0.299R + 0.587G + 0.114B`
+///
+/// Returns a normalized value between 0.0 (dark) and 1.0 (bright).
+///
+/// Top-level so it can run on a background isolate.
+double? imageBrightness(Uint8List bytes) {
+  final img.Image? image;
+  try {
+    image = img.decodeImage(bytes);
+  } catch (_) {
+    // Some decoders throw instead of returning null on invalid input.
+    return null;
+  }
+  if (image == null) return null;
 
-    double totalLuminance = 0;
-    int sampleCount = 0;
+  final int width = image.width;
+  final int height = image.height;
 
-    for (int y = 0; y < height; y += step) {
-      for (int x = 0; x < width; x += step) {
-        final pixel = image.getPixel(x, y);
+  // Sample every Nth pixel for performance on large images
+  final int step = _sampleStepFor(width, height);
 
-        // Compute luminance using ITU-R BT.601
-        final double luminance = 0.299 * pixel.r + 0.587 * pixel.g + 0.114 * pixel.b;
+  double totalLuminance = 0;
+  int sampleCount = 0;
 
-        totalLuminance += luminance;
-        sampleCount++;
-      }
+  for (int y = 0; y < height; y += step) {
+    for (int x = 0; x < width; x += step) {
+      final pixel = image.getPixel(x, y);
+
+      // Compute luminance using ITU-R BT.601
+      final double luminance = 0.299 * pixel.r + 0.587 * pixel.g + 0.114 * pixel.b;
+
+      totalLuminance += luminance;
+      sampleCount++;
     }
-
-    if (sampleCount == 0) return 0;
-
-    // Normalize to 0.0–1.0 (pixel values are 0–255)
-    return (totalLuminance / sampleCount) / 255.0;
   }
 
-  /// Calculate a sampling step that keeps the number of samples manageable.
-  int _sampleStep(int width, int height) {
-    return max(1, min(width, height) ~/ 100);
-  }
+  if (sampleCount == 0) return 0;
+
+  // Normalize to 0.0–1.0 (pixel values are 0–255)
+  return (totalLuminance / sampleCount) / 255.0;
+}
+
+/// Calculate a sampling step that keeps the number of samples manageable.
+int _sampleStepFor(int width, int height) {
+  return max(1, min(width, height) ~/ 100);
 }
 
 /// Exception thrown by camera estimation operations.

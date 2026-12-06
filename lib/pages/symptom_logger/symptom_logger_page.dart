@@ -60,6 +60,12 @@ class _SymptomLoggerPageState extends State<SymptomLoggerPage> {
   bool _showCamera = false;
   bool _submitting = false;
 
+  /// Photo files replaced or removed in the form, deleted only after save.
+  ///
+  /// Deleting immediately would lose the existing entry's photo if the user
+  /// abandons the form.
+  final List<String> _pendingPhotoDeletions = [];
+
   /// Controller for the notes field; kept as a field to avoid recreating it
   /// on every build and losing cursor position.
   late final TextEditingController _notesController;
@@ -169,9 +175,39 @@ class _SymptomLoggerPageState extends State<SymptomLoggerPage> {
     final file = File(photoPath);
     await file.writeAsBytes(imageBytes);
 
-    if (mounted) {
-      setState(() => _formData.photoPath = photoPath);
+    if (!mounted) {
+      await _usecases.deletePhoto(photoPath);
+      return;
     }
+
+    final previousPhotoPath = _formData.photoPath;
+    if (previousPhotoPath != null && previousPhotoPath != photoPath) {
+      _pendingPhotoDeletions.add(previousPhotoPath);
+    }
+    setState(() => _formData.photoPath = photoPath);
+  }
+
+  Future<void> _deleteUnreferencedPhotoFiles({String? keep}) async {
+    final paths = _pendingPhotoDeletions.toSet();
+    if (_formData.photoPath != null) paths.add(_formData.photoPath!);
+    if (keep != null) paths.remove(keep);
+
+    for (final path in paths) {
+      await _usecases.deletePhoto(path);
+    }
+    _pendingPhotoDeletions.clear();
+  }
+
+  Future<void> _closeForm() async {
+    final navigator = Navigator.of(context);
+    if (widget.entry == null) {
+      _formData.notes = _notesController.text;
+      await _autoSaveDraft();
+      await _deleteUnreferencedPhotoFiles(keep: _formData.photoPath);
+    } else {
+      await _deleteUnreferencedPhotoFiles(keep: widget.entry!.photoPath);
+    }
+    if (mounted) navigator.pop();
   }
 
   bool _canProceedFromStep(int step) {
@@ -201,7 +237,7 @@ class _SymptomLoggerPageState extends State<SymptomLoggerPage> {
     }
     // Sync notes from controller before saving draft
     _formData.notes = _notesController.text;
-    await _autoSaveDraft();
+    if (widget.entry == null) await _autoSaveDraft();
     if (!mounted) return;
     await _pageController.nextPage(
       duration: const Duration(milliseconds: 300),
@@ -211,7 +247,7 @@ class _SymptomLoggerPageState extends State<SymptomLoggerPage> {
 
   Future<void> _goBack() async {
     _formData.notes = _notesController.text;
-    await _autoSaveDraft();
+    if (widget.entry == null) await _autoSaveDraft();
     if (!mounted) return;
     await _pageController.previousPage(
       duration: const Duration(milliseconds: 300),
@@ -264,6 +300,8 @@ class _SymptomLoggerPageState extends State<SymptomLoggerPage> {
         await _usecases.updateSymptom(entry);
       }
 
+      await _deleteUnreferencedPhotoFiles(keep: _formData.photoPath);
+
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -300,33 +338,14 @@ class _SymptomLoggerPageState extends State<SymptomLoggerPage> {
         title: Text(context.l10n.symptomLoggerTitle),
         leading: IconButton(
           icon: const Icon(Icons.close),
-          onPressed: () {
-            if (widget.entry != null) {
-              Navigator.of(context).pop();
-              return;
-            }
-            _formData.notes = _notesController.text;
-            final navigator = Navigator.of(context);
-            unawaited(
-              _autoSaveDraft().then((_) {
-                if (mounted) navigator.pop();
-              }),
-            );
-          },
+          onPressed: () => unawaited(_closeForm()),
         ),
       ),
       body: PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, _) async {
           if (didPop) return;
-          if (widget.entry != null) {
-            Navigator.of(context).pop();
-            return;
-          }
-          _formData.notes = _notesController.text;
-          final navigator = Navigator.of(context);
-          await _autoSaveDraft();
-          if (mounted) navigator.pop();
+          await _closeForm();
         },
         child: Column(
           children: [
@@ -719,7 +738,11 @@ class _SymptomLoggerPageState extends State<SymptomLoggerPage> {
             ),
             const SizedBox(height: 8),
             TextButton.icon(
-              onPressed: () => setState(() => _formData.photoPath = null),
+              onPressed: () {
+                final removed = _formData.photoPath;
+                setState(() => _formData.photoPath = null);
+                if (removed != null) _pendingPhotoDeletions.add(removed);
+              },
               icon: const Icon(Icons.delete),
               label: Text(context.l10n.symptomLoggerRemovePhoto),
             ),

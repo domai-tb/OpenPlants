@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:openplants/pages/symptom_logger/symptom_logger_datasource.dart';
@@ -30,8 +33,19 @@ class SymptomLoggerRepository {
   /// Updates an existing symptom entry.
   Future<void> updateEntry(SymptomLogEntry entry) => _dataSource.update(entry);
 
-  /// Deletes a symptom entry by ID.
-  Future<void> deleteEntry(String id) => _dataSource.delete(id);
+  /// Deletes a symptom entry by ID and its photo file.
+  Future<void> deleteEntry(String id) async {
+    final all = await _dataSource.loadAllEntries();
+    final entry = all.where((e) => e.id == id).firstOrNull;
+
+    await _dataSource.delete(id);
+    if (entry?.photoPath != null) {
+      await _deletePhotoBestEffort(entry!.photoPath!);
+    }
+  }
+
+  /// Deletes a photo file that is no longer referenced by an entry.
+  Future<void> deletePhoto(String photoPath) => _deletePhotoBestEffort(photoPath);
 
   /// Marks a symptom entry as resolved.
   Future<void> markResolved(String id) async {
@@ -60,6 +74,32 @@ class SymptomLoggerRepository {
 
   /// Delete all symptom entries for a specific plant.
   ///
-  /// Also deletes the draft for this plant.
-  Future<void> deleteEntriesForPlant(String plantId) => _dataSource.deleteForPlant(plantId);
+  /// Removes metadata, then deletes entry photos and the draft photo.
+  Future<void> deleteEntriesForPlant(String plantId) async {
+    final all = await _dataSource.loadAllEntries();
+    final plantEntries = all.where((e) => e.plantId == plantId).toList();
+    final draftPhoto = (await _dataSource.getDraft(plantId))?['photoPath'];
+
+    await _dataSource.deleteForPlant(plantId);
+
+    for (final entry in plantEntries) {
+      if (entry.photoPath != null) {
+        await _deletePhotoBestEffort(entry.photoPath!);
+      }
+    }
+    if (draftPhoto is String) {
+      await _deletePhotoBestEffort(draftPhoto);
+    }
+  }
+
+  Future<void> _deletePhotoBestEffort(String photoPath) async {
+    try {
+      final file = File(photoPath);
+      if (file.existsSync()) {
+        await file.delete();
+      }
+    } catch (error) {
+      debugPrint('Failed to delete symptom photo "$photoPath": $error');
+    }
+  }
 }

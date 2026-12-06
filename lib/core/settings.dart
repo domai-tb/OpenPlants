@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:openplants/core/exceptions.dart';
+
 enum TemperatureUnit { celsius, fahrenheit }
 
 class SettingsController with ChangeNotifier {
@@ -11,24 +13,39 @@ class SettingsController with ChangeNotifier {
   final SharedPreferences _prefs;
   Settings _settings;
 
-  SettingsController._(this._prefs, this._settings);
+  /// Classified failure from the last [load], or null when settings decoded.
+  ///
+  /// The stored raw value is left untouched when this is set; the next explicit
+  /// [update] replaces it with a complete valid value.
+  final CollectionPersistenceFailure? loadFailure;
+
+  SettingsController._(this._prefs, this._settings, {this.loadFailure});
 
   static Future<SettingsController> load({SharedPreferences? prefs}) async {
     final preferences = prefs ?? await SharedPreferences.getInstance();
 
     final raw = preferences.getString(_prefsKey);
-    Settings settings = const Settings();
+    var settings = const Settings();
+    CollectionPersistenceFailure? failure;
 
     if (raw != null && raw.trim().isNotEmpty) {
       try {
         final decoded = jsonDecode(raw);
-        settings = Settings.fromJson(Map<String, dynamic>.from(decoded as Map));
+        if (decoded is! Map) {
+          failure = CollectionShapeFailure(collection: _prefsKey);
+        } else {
+          settings = Settings.fromJson(Map<String, dynamic>.from(decoded));
+        }
       } catch (_) {
-        settings = const Settings();
+        failure = CollectionDecodeFailure(collection: _prefsKey);
       }
     }
 
-    return SettingsController._(preferences, settings);
+    if (failure != null) {
+      debugPrint('Failed to decode "$_prefsKey": ${failure.collection}');
+    }
+
+    return SettingsController._(preferences, settings, loadFailure: failure);
   }
 
   Settings get settings => _settings;
@@ -93,16 +110,25 @@ class Settings {
   }
 
   factory Settings.fromJson(Map<String, dynamic> json) {
+    const defaults = Settings();
+    final localeCode = json['localeCode'];
+    final temperatureUnit = json['temperatureUnit'];
+
+    bool boolOr(String key, {required bool fallback}) {
+      final value = json[key];
+      return value is bool ? value : fallback;
+    }
+
     return Settings(
-      useSystemDarkmode: json['useSystemDarkmode'] ?? true,
-      useDarkmode: json['useDarkmode'] ?? false,
-      useSystemTextScaling: json['useSystemTextScaling'] ?? true,
-      didCompleteOnboarding: json['didCompleteOnboarding'] ?? false,
-      localeCode: json['localeCode'],
-      temperatureUnit: json['temperatureUnit'] == 'fahrenheit' ? TemperatureUnit.fahrenheit : TemperatureUnit.celsius,
-      notificationsEnabled: json['notificationsEnabled'] ?? true,
-      notifyDueTasks: json['notifyDueTasks'] ?? true,
-      notifyOverdueTasks: json['notifyOverdueTasks'] ?? true,
+      useSystemDarkmode: boolOr('useSystemDarkmode', fallback: defaults.useSystemDarkmode),
+      useDarkmode: boolOr('useDarkmode', fallback: defaults.useDarkmode),
+      useSystemTextScaling: boolOr('useSystemTextScaling', fallback: defaults.useSystemTextScaling),
+      didCompleteOnboarding: boolOr('didCompleteOnboarding', fallback: defaults.didCompleteOnboarding),
+      localeCode: localeCode is String ? localeCode : defaults.localeCode,
+      temperatureUnit: temperatureUnit == 'fahrenheit' ? TemperatureUnit.fahrenheit : defaults.temperatureUnit,
+      notificationsEnabled: boolOr('notificationsEnabled', fallback: defaults.notificationsEnabled),
+      notifyDueTasks: boolOr('notifyDueTasks', fallback: defaults.notifyDueTasks),
+      notifyOverdueTasks: boolOr('notifyOverdueTasks', fallback: defaults.notifyOverdueTasks),
     );
   }
 

@@ -220,6 +220,132 @@ void main() {
       });
     });
 
+    group('decode cache', () {
+      test('decodes stored JSON once across repeated loads', () async {
+        await prefs.setString(
+          'plant_collection_v1',
+          jsonEncode([
+            PlantEntity(
+              id: 'plant-1',
+              name: 'Pothos',
+              createdAt: DateTime(2026),
+              updatedAt: DateTime(2026),
+            ).toJson(),
+          ]),
+        );
+
+        var decodes = 0;
+        final codec = LocalCollectionCodec<PlantEntity>(
+          prefs: prefs,
+          key: 'plant_collection_v1',
+          fromJson: (json) {
+            decodes++;
+            return PlantEntity.fromJson(json);
+          },
+          toJson: (e) => e.toJson(),
+          keyExtractor: (e) => e.id,
+        );
+
+        await codec.load();
+        await codec.load();
+
+        expect(decodes, 1);
+      });
+
+      test('callers cannot mutate the cached collection', () async {
+        await prefs.setString(
+          'plant_collection_v1',
+          jsonEncode([
+            PlantEntity(
+              id: 'plant-1',
+              name: 'Pothos',
+              createdAt: DateTime(2026),
+              updatedAt: DateTime(2026),
+            ).toJson(),
+          ]),
+        );
+
+        final codec = LocalCollectionCodec<PlantEntity>(
+          prefs: prefs,
+          key: 'plant_collection_v1',
+          fromJson: PlantEntity.fromJson,
+          toJson: (e) => e.toJson(),
+          keyExtractor: (e) => e.id,
+        );
+
+        final first = await codec.load();
+        first.asSuccess.add(
+          PlantEntity(
+            id: 'plant-2',
+            name: 'Fern',
+            createdAt: DateTime(2026),
+            updatedAt: DateTime(2026),
+          ),
+        );
+
+        final second = await codec.load();
+
+        expect(second.asSuccess, hasLength(1));
+        expect(second.asSuccess.single.id, 'plant-1');
+      });
+
+      test('a failed load is reported again on the next load', () async {
+        await prefs.setString('plant_collection_v1', 'not valid json{{');
+
+        final codec = LocalCollectionCodec<PlantEntity>(
+          prefs: prefs,
+          key: 'plant_collection_v1',
+          fromJson: PlantEntity.fromJson,
+          toJson: (e) => e.toJson(),
+          keyExtractor: (e) => e.id,
+        );
+
+        expect((await codec.load()).isFailure, isTrue);
+        expect((await codec.load()).isFailure, isTrue);
+        expect(prefs.getString('plant_collection_v1'), 'not valid json{{');
+      });
+
+      test('a cached success clears a stale decode failure from another codec', () async {
+        await prefs.setString('plant_collection_v1', 'not valid json{{');
+        final blockedCodec = LocalCollectionCodec<PlantEntity>(
+          prefs: prefs,
+          key: 'plant_collection_v1',
+          fromJson: PlantEntity.fromJson,
+          toJson: (e) => e.toJson(),
+          keyExtractor: (e) => e.id,
+        );
+        expect((await blockedCodec.load()).isFailure, isTrue);
+
+        final repairCodec = LocalCollectionCodec<PlantEntity>(
+          prefs: prefs,
+          key: 'plant_collection_v1',
+          fromJson: PlantEntity.fromJson,
+          toJson: (e) => e.toJson(),
+          keyExtractor: (e) => e.id,
+        );
+        await repairCodec.save([
+          PlantEntity(
+            id: 'plant-1',
+            name: 'Pothos',
+            createdAt: DateTime(2026),
+            updatedAt: DateTime(2026),
+          ),
+        ]);
+
+        final repaired = await blockedCodec.load();
+        expect(repaired.isSuccess, isTrue);
+        await blockedCodec.add(
+          PlantEntity(
+            id: 'plant-2',
+            name: 'Fern',
+            createdAt: DateTime(2026),
+            updatedAt: DateTime(2026),
+          ),
+        );
+        expect((await blockedCodec.load()).asSuccess, hasLength(2));
+      });
+    });
+
     group('raw-value preservation', () {
       test('preserves raw SharedPreferences content on decode failure', () async {
         const rawValue = '{"corrupted": "data"}';

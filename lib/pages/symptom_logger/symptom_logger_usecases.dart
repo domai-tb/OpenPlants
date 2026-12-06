@@ -81,9 +81,12 @@ class SymptomLoggerUseCases {
   /// Deletes the draft for a plant.
   Future<void> deleteDraft(String plantId) => _repository.deleteDraft(plantId);
 
+  /// Deletes a symptom photo file that is no longer referenced.
+  Future<void> deletePhoto(String photoPath) => _repository.deletePhoto(photoPath);
+
   /// Delete all symptom entries for a plant.
   ///
-  /// Also deletes the draft for this plant.
+  /// Also deletes entry photos and the draft for this plant.
   Future<void> deleteEntriesForPlant(String plantId) => _repository.deleteEntriesForPlant(plantId);
 
   /// Returns the most recent diagnosis for [plantId], or `null` if no

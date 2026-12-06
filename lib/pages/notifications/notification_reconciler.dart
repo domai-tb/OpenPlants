@@ -87,7 +87,12 @@ class NotificationReconciler {
       final taskType = _taskTypeName(task.taskType);
       if (taskType == null) continue;
       final rule = rulesByTask['${task.plantId}\u0000$taskType'];
-      if (!task.taskType.isBuiltIn && (rule == null || !rule.reminderEnabled)) continue;
+      if (rule == null) {
+        // Built-in tasks keep a default reminder; custom tasks need a rule.
+        if (!task.taskType.isBuiltIn) continue;
+      } else if (!rule.reminderEnabled) {
+        continue;
+      }
 
       final useRuleReminder = rule?.reminderEnabled == true;
       final scheduledTime = nextReminderTime(

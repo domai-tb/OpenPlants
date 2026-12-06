@@ -11,6 +11,9 @@ import 'package:openplants/core/exceptions.dart';
 import 'package:openplants/pages/care_schedule/care_schedule_datasource.dart';
 import 'package:openplants/pages/care_schedule/care_schedule_repository.dart';
 import 'package:openplants/pages/care_schedule/care_schedule_usecases.dart';
+import 'package:openplants/pages/care_schedule/care_task_type.dart';
+import 'package:openplants/pages/care_schedule/custom_care_rule.dart';
+import 'package:openplants/pages/care_schedule/species_care_presets.dart';
 import 'package:openplants/pages/notifications/notification_datasource.dart';
 import 'package:openplants/pages/notifications/notification_entity.dart';
 import 'package:openplants/pages/notifications/notification_reconciler.dart';
@@ -23,6 +26,7 @@ import 'package:openplants/pages/plant_collection/plant_collection_usecases.dart
 import 'package:openplants/pages/plant_journal/plant_journal_datasource.dart';
 import 'package:openplants/pages/plant_journal/plant_journal_repository.dart';
 import 'package:openplants/pages/plant_journal/plant_journal_usecases.dart';
+import 'package:openplants/pages/species_library/species_library_item_entity.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -151,6 +155,120 @@ void main() {
       final taskTypes = fixture.notifications.pending.values
           .map((notification) => NotificationPayload.decode(notification.payload)?.taskType);
       expect(taskTypes, contains('watering'));
+      fixture.dispose();
+    });
+
+    test('built-in task with a disabled reminder schedules nothing and cancels the previous one', () async {
+      SharedPreferences.setMockInitialValues({});
+      final preferences = await SharedPreferences.getInstance();
+      final fixture = await _createFixture(preferences);
+      await PlantCollectionDataSource(prefs: preferences).addPlant(
+        PlantEntity(
+          id: 'plant-1',
+          name: 'Fern',
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        ),
+      );
+      final careData = CareScheduleDataSource(prefs: preferences);
+      await fixture.reconciler.reconcileCurrentState();
+      final beforeDisable = fixture.notifications.pending.values
+          .map((notification) => NotificationPayload.decode(notification.payload)?.taskType);
+      expect(beforeDisable, contains('watering'));
+
+      await careData.saveCustomCareRules([
+        CustomCareRuleEntity(
+          id: 'rule-water',
+          plantId: 'plant-1',
+          taskType: BuiltInTaskType.watering.name,
+          intervalDays: 7,
+          createdAt: DateTime.now(),
+        ),
+      ]);
+
+      await fixture.reconciler.reconcileCurrentState();
+
+      final taskTypes = fixture.notifications.pending.values
+          .map((notification) => NotificationPayload.decode(notification.payload)?.taskType);
+      expect(taskTypes, isNot(contains('watering')));
+      expect(fixture.notifications.cancelled, isNotEmpty);
+      fixture.dispose();
+    });
+
+    test('re-enabling a built-in reminder schedules it again', () async {
+      SharedPreferences.setMockInitialValues({});
+      final preferences = await SharedPreferences.getInstance();
+      final fixture = await _createFixture(preferences);
+      await PlantCollectionDataSource(prefs: preferences).addPlant(
+        PlantEntity(
+          id: 'plant-1',
+          name: 'Fern',
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        ),
+      );
+      final careData = CareScheduleDataSource(prefs: preferences);
+      final disabled = CustomCareRuleEntity(
+        id: 'rule-water',
+        plantId: 'plant-1',
+        taskType: BuiltInTaskType.watering.name,
+        intervalDays: 7,
+        createdAt: DateTime.now(),
+      );
+      await careData.saveCustomCareRules([disabled]);
+      await fixture.reconciler.reconcileCurrentState();
+      final beforeEnable = fixture.notifications.pending.values
+          .map((notification) => NotificationPayload.decode(notification.payload)?.taskType);
+      expect(beforeEnable, isNot(contains('watering')));
+
+      await careData.saveCustomCareRules([
+        disabled.copyWith(
+          reminderEnabled: true,
+          reminderTime: '09:00',
+          reminderDays: const ['monday', 'thursday'],
+        ),
+      ]);
+      await fixture.reconciler.reconcileCurrentState();
+
+      final taskTypes = fixture.notifications.pending.values
+          .map((notification) => NotificationPayload.decode(notification.payload)?.taskType);
+      expect(taskTypes, contains('watering'));
+      fixture.dispose();
+    });
+
+    test('a plant with species presets starts with no pending reminders', () async {
+      SharedPreferences.setMockInitialValues({});
+      final preferences = await SharedPreferences.getInstance();
+      final fixture = await _createFixture(preferences);
+      await PlantCollectionDataSource(prefs: preferences).addPlant(
+        PlantEntity(
+          id: 'plant-1',
+          name: 'Fern',
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        ),
+      );
+      const species = SpeciesEntity(
+        scientificName: 'Testus plantus',
+        commonNames: ['Test Plant'],
+        difficulty: Difficulty.easy,
+        lightNeeds: LightNeeds.medium,
+        waterNeeds: WaterNeeds.moderate,
+        humidityPreference: HumidityPreference.moderate,
+        soilType: 'Standard mix',
+        repottingIntervalMonths: 12,
+        toxicToHumans: false,
+        toxicToPets: false,
+        description: 'A test plant.',
+        careSummary: 'Easy care.',
+      );
+      await CareScheduleDataSource(prefs: preferences).saveCustomCareRules(
+        speciesCarePresets(species, plantId: 'plant-1'),
+      );
+
+      await fixture.reconciler.reconcileCurrentState();
+
+      expect(fixture.notifications.pending, isEmpty);
       fixture.dispose();
     });
 
