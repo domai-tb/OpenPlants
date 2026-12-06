@@ -26,8 +26,8 @@ class NotificationUsecases {
 
   /// Initialize the notification plugin.
   Future<NotificationPayload?> initialize({required void Function(NotificationPayload) onNotificationTap}) async {
-    // Alpha-only: @mipmap/ic_launcher is adaptive on API 26+ and renders blank in the status bar.
-    const androidSettings = AndroidInitializationSettings('@drawable/ic_launcher_foreground');
+    // Status bar icons are alpha-masked, so use the monochrome drawable, not the colored foreground.
+    const androidSettings = AndroidInitializationSettings('@drawable/ic_launcher_monochrome');
     const iosSettings = DarwinInitializationSettings(
       requestAlertPermission: false,
       requestBadgePermission: false,
