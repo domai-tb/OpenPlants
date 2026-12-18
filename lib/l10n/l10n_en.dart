@@ -391,6 +391,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get markAsFertilized => 'Mark as Fertilized';
 
   @override
+  String get markPlantDead => 'Dead';
+
+  @override
+  String markPlantDeadConfirm(Object plantName) {
+    return 'Are you sure you want to mark $plantName as dead? Its history will be kept.';
+  }
+
+  @override
+  String get markPlantAlive => 'Alive?!';
+
+  @override
+  String get plantDead => 'Dead';
+
+  @override
+  String plantDeadSince(Object date) {
+    return 'Dead since $date';
+  }
+
+  @override
   String get lastWatered => 'Last Watered';
 
   @override

@@ -70,6 +70,7 @@ class CareScheduleUsecases {
 
     final inputs = <PlantScheduleInput>[];
     for (final plant in plants) {
+      if (plant.isDead) continue;
       final config = allConfigs[plant.id] ?? ScheduleConfig.defaults();
       final roomConfig = plant.room != null ? allRoomConfigs[plant.room!] : null;
       final roomEntity = plant.roomId != null ? roomEntities[plant.roomId] : null;
@@ -183,6 +184,9 @@ class CareScheduleUsecases {
     required CareTask task,
     String? note,
   }) async {
+    final plant = await plantCollection.getPlantById(task.plantId);
+    if (plant?.isDead ?? false) return;
+
     final completion = TaskCompletion(
       taskType: task.taskType,
       plantId: task.plantId,
@@ -217,7 +221,6 @@ class CareScheduleUsecases {
 
     // Update plant care status for watering/fertilizing tasks (graceful degradation)
     try {
-      final plant = await plantCollection.getPlantById(task.plantId);
       if (plant != null) {
         if (task.taskType.builtIn == BuiltInTaskType.watering) {
           await plantCollection.markAsWatered(plant);

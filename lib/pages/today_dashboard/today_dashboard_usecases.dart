@@ -9,7 +9,7 @@ class TodayDashboardUsecases {
 
   /// Returns the dashboard data.
   ///
-  /// When `totalPlantCount` is zero, the UI should show the onboarding
+  /// When `alivePlantCount` is zero, the UI should show the onboarding
   /// empty state instead of regular dashboard sections.
   Future<DashboardData> getDashboardData() => repository.fetchDashboardData();
 }

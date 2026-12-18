@@ -24,7 +24,7 @@ void main() {
   /// The widget is placed inside a [SingleChildScrollView] so the tall Column
   /// (header + chips + grid) does not trigger RenderFlex overflow errors at
   /// the default 800×600 test viewport.
-  Widget buildPage({String query = '', CareStatus? filterStatus}) {
+  Widget buildPage({String query = '', CareStatus? filterStatus, bool deadOnly = false}) {
     return AppScope(
       settings: sl<SettingsController>(),
       services: sl(),
@@ -38,6 +38,7 @@ void main() {
               onNavigateToPlantDetail: (_) {},
               query: query,
               filterStatus: filterStatus,
+              deadOnly: deadOnly,
             ),
           ),
         ),
@@ -181,6 +182,44 @@ void main() {
       expect(find.text('Fern Mix'), findsOneWidget);
       expect(find.text('Other Fern'), findsNothing);
       expect(find.text('Fern Mix Two'), findsNothing);
+    });
+
+    testWidgets('dead plants hidden by default, Dead view shows only dead', (tester) async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        'plant_collection_v1',
+        jsonEncode([
+          {
+            'id': 'alive-1',
+            'name': 'Alive Plant',
+            'careStatus': 'happy',
+            'createdAt': DateTime(2026).toIso8601String(),
+            'updatedAt': DateTime(2026).toIso8601String(),
+            'photos': <Map<String, dynamic>>[],
+          },
+          {
+            'id': 'dead-1',
+            'name': 'Dead Plant',
+            'careStatus': 'happy',
+            'deadAt': DateTime(2026, 2).toIso8601String(),
+            'createdAt': DateTime(2026).toIso8601String(),
+            'updatedAt': DateTime(2026).toIso8601String(),
+            'photos': <Map<String, dynamic>>[],
+          },
+        ]),
+      );
+
+      await tester.pumpWidget(buildPage());
+      await tester.pumpAndSettle();
+      expect(find.text('Alive Plant'), findsOneWidget);
+      expect(find.text('Dead Plant'), findsNothing);
+
+      await tester.pumpWidget(buildPage(deadOnly: true));
+      await tester.pumpAndSettle();
+      expect(find.text('Dead Plant'), findsOneWidget);
+      expect(find.text('Alive Plant'), findsNothing);
+      expect(find.text('Dead'), findsOneWidget);
+      expect(find.text('💀'), findsOneWidget);
     });
   });
 }

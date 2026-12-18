@@ -103,6 +103,7 @@ class PlantCollectionUsecases {
   /// Updates the lastWateredAt timestamp and sets care status to happy
   /// if it was needs_water.
   Future<PlantEntity> markAsWatered(PlantEntity plant) async {
+    if (plant.isDead) return plant;
     final newStatus = plant.careStatus == CareStatus.needsWater ? CareStatus.happy : plant.careStatus;
 
     final updated = plant.copyWith(
@@ -120,6 +121,7 @@ class PlantCollectionUsecases {
   /// Updates the lastFertilizedAt timestamp and sets care status to happy
   /// if it was needs_fertilizer.
   Future<PlantEntity> markAsFertilized(PlantEntity plant) async {
+    if (plant.isDead) return plant;
     final newStatus = plant.careStatus == CareStatus.needsFertilizer ? CareStatus.happy : plant.careStatus;
 
     final updated = plant.copyWith(
@@ -128,6 +130,22 @@ class PlantCollectionUsecases {
     );
 
     final saved = await repository.updatePlant(updated);
+    await _syncNotifications();
+    return saved;
+  }
+
+  /// Mark a plant as dead. Non-destructive: record and history are retained.
+  Future<PlantEntity> markPlantDead(PlantEntity plant) async {
+    if (plant.isDead) return plant;
+    final saved = await repository.updatePlant(plant.copyWith(deadAt: DateTime.now()));
+    await _syncNotifications();
+    return saved;
+  }
+
+  /// Mark a dead plant as alive again, preserving its care status and history.
+  Future<PlantEntity> markPlantAlive(PlantEntity plant) async {
+    if (!plant.isDead) return plant;
+    final saved = await repository.updatePlant(plant.copyWith(clearDeadAt: true));
     await _syncNotifications();
     return saved;
   }

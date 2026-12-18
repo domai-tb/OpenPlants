@@ -10,7 +10,6 @@ import 'package:openplants/l10n/l10n_x.dart';
 import 'package:openplants/pages/plant_collection/plant_collection_form_page.dart';
 import 'package:openplants/pages/plant_collection/plant_collection_item_entity.dart';
 import 'package:openplants/pages/plant_collection/plant_collection_usecases.dart';
-import 'package:openplants/pages/plant_collection/plant_deletion_coordinator.dart';
 import 'package:openplants/pages/plant_journal/plant_journal_page.dart';
 import 'package:openplants/pages/plant_metrics/metric_list_page.dart';
 import 'package:openplants/pages/plant_metrics/metric_usecases.dart';
@@ -35,6 +34,13 @@ import 'package:openplants/pages/symptom_logger/symptom_logger_page.dart';
 import 'package:openplants/pages/symptom_logger/symptom_logger_usecases.dart';
 import 'package:openplants/widgets/confirm_dialog.dart';
 
+const _grayscaleMatrix = <double>[
+  0.2126, 0.7152, 0.0722, 0, 0,
+  0.2126, 0.7152, 0.0722, 0, 0,
+  0.2126, 0.7152, 0.0722, 0, 0,
+  0, 0, 0, 1, 0,
+];
+
 class PlantCollectionDetailPage extends StatefulWidget {
   final PlantEntity plant;
 
@@ -55,7 +61,6 @@ class _PlantCollectionDetailPageState extends State<PlantCollectionDetailPage> {
   late CareScheduleUsecases _careScheduleUsecases;
   late MetricUsecases _metricUsecases;
   late PlantNamesUsecases _plantNamesUsecases;
-  late PlantDeletionCoordinator _plantDeletion;
   bool _wired = false;
   late PlantEntity _plant;
   List<SymptomLogEntry> _symptomHistory = const [];
@@ -91,7 +96,6 @@ class _PlantCollectionDetailPageState extends State<PlantCollectionDetailPage> {
       _careScheduleUsecases = services.careSchedule;
       _metricUsecases = services.metric;
       _plantNamesUsecases = services.plantNames;
-      _plantDeletion = services.plantDeletion;
       _wired = true;
       _loadSymptomHistory();
       _loadRoomName();
@@ -262,39 +266,6 @@ class _PlantCollectionDetailPageState extends State<PlantCollectionDetailPage> {
     }
   }
 
-  Future<void> _deletePlant() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => ConfirmDialog(
-        title: context.l10n.deletePlantTitle,
-        message: context.l10n.deletePlantConfirm(_plant.name),
-        confirmLabel: context.l10n.deletePlant,
-      ),
-    );
-
-    if (confirmed == true && mounted) {
-      await _deletePlantAndRelatedData();
-    }
-  }
-
-  Future<void> _deletePlantAndRelatedData() async {
-    try {
-      await _plantDeletion.deletePlant(_plant.id);
-      if (mounted) Navigator.of(context).pop();
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(context.l10n.generalFailureMessage),
-          action: SnackBarAction(
-            label: context.l10n.retry,
-            onPressed: () => unawaited(_deletePlantAndRelatedData()),
-          ),
-        ),
-      );
-    }
-  }
-
   Future<void> _markAsWatered() async {
     final updated = await _usecases.markAsWatered(_plant);
     if (mounted) {
@@ -304,6 +275,29 @@ class _PlantCollectionDetailPageState extends State<PlantCollectionDetailPage> {
 
   Future<void> _markAsFertilized() async {
     final updated = await _usecases.markAsFertilized(_plant);
+    if (mounted) {
+      setState(() => _plant = updated);
+    }
+  }
+
+  Future<void> _markPlantDead() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => ConfirmDialog(
+        title: context.l10n.markPlantDead,
+        message: context.l10n.markPlantDeadConfirm(_plant.name),
+        confirmLabel: context.l10n.markPlantDead,
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      await _usecases.markPlantDead(_plant);
+      if (mounted) Navigator.of(context).pop();
+    }
+  }
+
+  Future<void> _markPlantAlive() async {
+    final updated = await _usecases.markPlantAlive(_plant);
     if (mounted) {
       setState(() => _plant = updated);
     }
@@ -413,16 +407,18 @@ class _PlantCollectionDetailPageState extends State<PlantCollectionDetailPage> {
       appBar: AppBar(
         title: Text(_plant.name),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.book),
-            tooltip: context.l10n.journalTitle,
-            onPressed: _openJournal,
-          ),
-          IconButton(
-            icon: const Icon(Icons.healing),
-            tooltip: context.l10n.symptomLoggerLogSymptom,
-            onPressed: _logSymptom,
-          ),
+          if (!_plant.isDead)
+            IconButton(
+              icon: const Icon(Icons.book),
+              tooltip: context.l10n.journalTitle,
+              onPressed: _openJournal,
+            ),
+          if (!_plant.isDead)
+            IconButton(
+              icon: const Icon(Icons.healing),
+              tooltip: context.l10n.symptomLoggerLogSymptom,
+              onPressed: _logSymptom,
+            ),
           PopupMenuButton<String>(
             onSelected: (value) {
               switch (value) {
@@ -430,44 +426,60 @@ class _PlantCollectionDetailPageState extends State<PlantCollectionDetailPage> {
                   _openMetrics();
                 case 'edit':
                   _editPlant();
-                case 'delete':
-                  _deletePlant();
+                case 'markDead':
+                  _markPlantDead();
+                case 'markAlive':
+                  _markPlantAlive();
               }
             },
             itemBuilder: (context) => [
               PopupMenuItem(
                 value: 'metrics',
-                child: Row(
-                  children: [
-                    const Icon(Icons.analytics_outlined, size: 20),
-                    const SizedBox(width: 12),
-                    Text(context.l10n.metricsTitle),
-                  ],
+                  child: Row(
+                    children: [
+                      const Icon(Icons.analytics_outlined, size: 20),
+                      const SizedBox(width: 12),
+                      Text(context.l10n.metricsTitle),
+                    ],
+                  ),
                 ),
-              ),
-              const PopupMenuItem(
-                value: 'edit',
-                child: Row(
-                  children: [
-                    Icon(Icons.edit, size: 20),
-                    SizedBox(width: 12),
-                    Text('Edit'),
-                  ],
+              if (!_plant.isDead)
+                const PopupMenuItem(
+                  value: 'edit',
+                  child: Row(
+                    children: [
+                      Icon(Icons.edit, size: 20),
+                      SizedBox(width: 12),
+                      Text('Edit'),
+                    ],
+                  ),
                 ),
-              ),
-              PopupMenuItem(
-                value: 'delete',
-                child: Row(
-                  children: [
-                    Icon(Icons.delete, size: 20, color: Theme.of(context).colorScheme.error),
-                    const SizedBox(width: 12),
-                    Text(
-                      'Delete',
-                      style: TextStyle(color: Theme.of(context).colorScheme.error),
-                    ),
-                  ],
+              if (_plant.isDead)
+                PopupMenuItem(
+                  value: 'markAlive',
+                  child: Row(
+                    children: [
+                      const Icon(Icons.yard_outlined, size: 20),
+                      const SizedBox(width: 12),
+                      Text(context.l10n.markPlantAlive),
+                    ],
+                  ),
                 ),
-              ),
+              if (!_plant.isDead)
+                PopupMenuItem(
+                  value: 'markDead',
+                  child: Row(
+                    children: [
+                      // shortcut: icon font has no skull glyph, emoji until it does
+                      const Text('💀', style: TextStyle(fontSize: 20)),
+                      const SizedBox(width: 12),
+                      Text(
+                        context.l10n.markPlantDead,
+                        style: TextStyle(color: Theme.of(context).colorScheme.error),
+                      ),
+                    ],
+                  ),
+                ),
             ],
           ),
         ],
@@ -479,12 +491,35 @@ class _PlantCollectionDetailPageState extends State<PlantCollectionDetailPage> {
           if (_plant.photoPath != null) ...[
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: Image.file(
-                File(_plant.photoPath!),
-                width: double.infinity,
-                height: 250,
-                fit: BoxFit.cover,
-              ),
+              child: _plant.isDead
+                  ? Stack(
+                      children: [
+                        ColorFiltered(
+                          colorFilter: const ColorFilter.matrix(_grayscaleMatrix),
+                          child: Image.file(
+                            File(_plant.photoPath!),
+                            width: double.infinity,
+                            height: 250,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        Positioned(
+                          top: 12,
+                          right: 12,
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                            child: const Text('💀', style: TextStyle(fontSize: 20)),
+                          ),
+                        ),
+                      ],
+                    )
+                  : Image.file(
+                      File(_plant.photoPath!),
+                      width: double.infinity,
+                      height: 250,
+                      fit: BoxFit.cover,
+                    ),
             ),
             const SizedBox(height: 24),
           ],
@@ -493,14 +528,25 @@ class _PlantCollectionDetailPageState extends State<PlantCollectionDetailPage> {
           _buildGrowthPhotosSection(theme),
           const SizedBox(height: 24),
 
-          // Care status
-          _buildInfoRow(
-            theme,
-            icon: Icons.circle,
-            iconColor: _getCareStatusColor(_plant.effectiveCareStatus),
-            label: context.l10n.careStatus,
-            value: _getCareStatusText(_plant.effectiveCareStatus),
-          ),
+          // Dead banner replaces the care-status row for dead plants.
+          if (_plant.isDead) ...[
+            _buildInfoRow(
+              theme,
+              icon: Icons.eco_outlined,
+              iconColor: theme.colorScheme.onSurfaceVariant,
+              label: context.l10n.plantDead,
+              value: context.l10n.plantDeadSince(_formatDate(_plant.deadAt!)),
+            ),
+          ] else ...[
+            // Care status
+            _buildInfoRow(
+              theme,
+              icon: Icons.circle,
+              iconColor: _getCareStatusColor(_plant.effectiveCareStatus),
+              label: context.l10n.careStatus,
+              value: _getCareStatusText(_plant.effectiveCareStatus),
+            ),
+          ],
           const Divider(height: 32),
 
           // Species
@@ -525,7 +571,7 @@ class _PlantCollectionDetailPageState extends State<PlantCollectionDetailPage> {
             Card(
               color: theme.colorScheme.surfaceContainerHighest,
               child: InkWell(
-                onTap: _openLightAssessment,
+                onTap: _plant.isDead ? null : _openLightAssessment,
                 borderRadius: BorderRadius.circular(12),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -600,7 +646,7 @@ class _PlantCollectionDetailPageState extends State<PlantCollectionDetailPage> {
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
-                        onPressed: _openLightAssessment,
+                        onPressed: _plant.isDead ? null : _openLightAssessment,
                         icon: const Icon(Icons.camera_alt),
                         label: const Text('Assess with Camera'),
                       ),
@@ -641,60 +687,66 @@ class _PlantCollectionDetailPageState extends State<PlantCollectionDetailPage> {
           const SizedBox(height: 24),
 
           // Care Rules
-          CareRulesSection(
-            plantId: _plant.id,
-            usecases: _careRuleUsecases,
-            careScheduleUsecases: _careScheduleUsecases,
-          ),
-          const SizedBox(height: 24),
+          if (!_plant.isDead) ...[
+            CareRulesSection(
+              plantId: _plant.id,
+              usecases: _careRuleUsecases,
+              careScheduleUsecases: _careScheduleUsecases,
+            ),
+            const SizedBox(height: 24),
+          ],
 
           // Action buttons
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _markAsWatered,
-                  icon: const Icon(Icons.water_drop),
-                  label: Text(context.l10n.markAsWatered),
+          if (!_plant.isDead) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _markAsWatered,
+                    icon: const Icon(Icons.water_drop),
+                    label: Text(context.l10n.markAsWatered),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _markAsFertilized,
-                  icon: const Icon(Icons.grass),
-                  label: Text(context.l10n.markAsFertilized),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _markAsFertilized,
+                    icon: const Icon(Icons.grass),
+                    label: Text(context.l10n.markAsFertilized),
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
+              ],
+            ),
+            const SizedBox(height: 24),
+          ],
 
-          // Log Symptom button
-          OutlinedButton.icon(
-            onPressed: _logSymptom,
-            icon: const Icon(Icons.healing),
-            label: Text(context.l10n.symptomLoggerLogSymptom),
-          ),
-          const SizedBox(height: 12),
+          if (!_plant.isDead) ...[
+            // Log Symptom button
+            OutlinedButton.icon(
+              onPressed: _logSymptom,
+              icon: const Icon(Icons.healing),
+              label: Text(context.l10n.symptomLoggerLogSymptom),
+            ),
+            const SizedBox(height: 12),
 
-          // Diagnose this plant button
-          OutlinedButton.icon(
-            onPressed: _openDiagnosis,
-            icon: const Icon(Icons.search),
-            label: Text(context.l10n.diagnosisDiagnoseThisPlant),
-          ),
-          const SizedBox(height: 12),
+            // Diagnose this plant button
+            OutlinedButton.icon(
+              onPressed: _openDiagnosis,
+              icon: const Icon(Icons.search),
+              label: Text(context.l10n.diagnosisDiagnoseThisPlant),
+            ),
+            const SizedBox(height: 12),
 
-          // View Journal / Timeline button
-          OutlinedButton.icon(
-            onPressed: _openJournal,
-            icon: const Icon(Icons.book_outlined),
-            label: Text(context.l10n.journalTitle),
-          ),
-          const SizedBox(height: 12),
+            // View Journal / Timeline button
+            OutlinedButton.icon(
+              onPressed: _openJournal,
+              icon: const Icon(Icons.book_outlined),
+              label: Text(context.l10n.journalTitle),
+            ),
+            const SizedBox(height: 12),
+          ],
 
-          // Metrics button
+          // Metrics button (history: remains available for dead plants)
           OutlinedButton.icon(
             onPressed: _openMetrics,
             icon: const Icon(Icons.analytics_outlined),
@@ -906,7 +958,7 @@ class _PlantCollectionDetailPageState extends State<PlantCollectionDetailPage> {
             ],
 
             // Mark Resolved button
-            if (!entry.resolved) ...[
+            if (!entry.resolved && !_plant.isDead) ...[
               const SizedBox(height: 8),
               Align(
                 alignment: Alignment.centerRight,
@@ -939,7 +991,7 @@ class _PlantCollectionDetailPageState extends State<PlantCollectionDetailPage> {
             ),
             const Spacer(),
             TextButton.icon(
-              onPressed: _addPhoto,
+              onPressed: _plant.isDead ? null : _addPhoto,
               icon: const Icon(Icons.add, size: 18),
               label: Text(context.l10n.growthPhotosAdd),
             ),
@@ -948,7 +1000,7 @@ class _PlantCollectionDetailPageState extends State<PlantCollectionDetailPage> {
         const SizedBox(height: 8),
         if (_photos.isEmpty)
           GestureDetector(
-            onTap: _addPhoto,
+            onTap: _plant.isDead ? null : _addPhoto,
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 24),
@@ -986,7 +1038,7 @@ class _PlantCollectionDetailPageState extends State<PlantCollectionDetailPage> {
               itemBuilder: (context, index) {
                 final photo = _photos[index];
                 return GestureDetector(
-                  onTap: _openTimeline,
+                  onTap: _plant.isDead ? null : _openTimeline,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: Image.file(

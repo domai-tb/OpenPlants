@@ -827,6 +827,36 @@ abstract class AppLocalizations {
   /// **'Mark as Fertilized'**
   String get markAsFertilized;
 
+  /// No description provided for @markPlantDead.
+  ///
+  /// In en, this message translates to:
+  /// **'Dead'**
+  String get markPlantDead;
+
+  /// No description provided for @markPlantDeadConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to mark {plantName} as dead? Its history will be kept.'**
+  String markPlantDeadConfirm(Object plantName);
+
+  /// No description provided for @markPlantAlive.
+  ///
+  /// In en, this message translates to:
+  /// **'Alive?!'**
+  String get markPlantAlive;
+
+  /// No description provided for @plantDead.
+  ///
+  /// In en, this message translates to:
+  /// **'Dead'**
+  String get plantDead;
+
+  /// No description provided for @plantDeadSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Dead since {date}'**
+  String plantDeadSince(Object date);
+
   /// No description provided for @lastWatered.
   ///
   /// In en, this message translates to:

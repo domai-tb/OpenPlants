@@ -606,4 +606,62 @@ void main() {
       verify(mockRepository.saveCustomCareRule(any)).called(1);
     });
   });
+
+  group('getSchedule with dead plants', () {
+    test('dead plant generates no tasks, alive control plant does', () async {
+      final alive = PlantEntity(
+        id: 'alive-1',
+        name: 'Alive',
+        speciesName: 'Monstera Deliciosa',
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+      final dead = PlantEntity(
+        id: 'dead-1',
+        name: 'Dead',
+        speciesName: 'Monstera Deliciosa',
+        deadAt: DateTime.now(),
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      when(mockPlantCollection.loadPlants()).thenAnswer((_) async => [alive, dead]);
+      when(mockRepository.getSpeciesProfile('Monstera Deliciosa')).thenReturn(
+        const SpeciesCareProfile(
+          id: 'monstera',
+          name: 'Monstera Deliciosa',
+          defaultIntervals: {'watering': 7},
+        ),
+      );
+
+      final result = await usecases.getSchedule();
+
+      expect(result.tasks.where((t) => t.plantId == 'dead-1'), isEmpty);
+      expect(result.tasks.where((t) => t.plantId == 'alive-1'), isNotEmpty);
+    });
+
+    test('completeTask is a no-op for a dead plant', () async {
+      final dead = PlantEntity(
+        id: 'plant-1',
+        name: 'Dead',
+        deadAt: DateTime.now(),
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+      when(mockPlantCollection.getPlantById(any)).thenAnswer((_) async => dead);
+
+      final task = CareTask(
+        taskType: const CareTaskType.builtIn(BuiltInTaskType.watering),
+        plantId: 'plant-1',
+        plantName: 'Dead',
+        dueDate: DateTime.now(),
+        status: CareTaskStatus.dueToday,
+        effectiveIntervalDays: 7,
+      );
+
+      await usecases.completeTask(task: task);
+
+      verifyNever(mockRepository.recordCompletion(any));
+    });
+  });
 }

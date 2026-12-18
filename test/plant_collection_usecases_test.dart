@@ -12,7 +12,7 @@ class _MockPlantCollectionDataSource extends PlantCollectionDataSource {
   final List<PlantEntity> _plants = [];
 
   @override
-  Future<List<PlantEntity>> loadPlants() async => List.unmodifiable(_plants);
+  Future<List<PlantEntity>> loadPlants() async => List.of(_plants);
 
   @override
   Future<void> savePlants(List<PlantEntity> plants) async {
@@ -205,6 +205,52 @@ void main() {
       expect(waterResult.length, 1);
       expect(waterResult.first.id, 'brand-new');
       expect(fertResult, isEmpty);
+    });
+  });
+
+  group('PlantCollectionUsecases dead plants', () {
+    late _MockPlantCollectionDataSource datasource;
+    late PlantCollectionUsecases usecases;
+    var syncCount = 0;
+
+    setUp(() {
+      syncCount = 0;
+      datasource = _MockPlantCollectionDataSource();
+      usecases = PlantCollectionUsecases(
+        repository: PlantCollectionRepository(dataSource: datasource),
+        onNotificationsChanged: () async => syncCount++,
+      );
+    });
+
+    test('markPlantDead sets deadAt, persists, and syncs notifications', () async {
+      final plant = _makePlant(id: 'p1');
+      datasource._plants.add(plant);
+
+      final saved = await usecases.markPlantDead(plant);
+
+      expect(saved.isDead, isTrue);
+      expect((await usecases.getPlantById('p1'))?.isDead, isTrue);
+      expect(syncCount, 1);
+    });
+
+    test('markPlantAlive clears deadAt and preserves care status', () async {
+      final plant = _makePlant(id: 'p1', careStatus: CareStatus.needsAttention).copyWith(deadAt: DateTime(2026));
+      datasource._plants.add(plant);
+
+      final saved = await usecases.markPlantAlive(plant);
+
+      expect(saved.isDead, isFalse);
+      expect(saved.careStatus, CareStatus.needsAttention);
+      expect(syncCount, 1);
+    });
+
+    test('markAsWatered/Fertilized leave a dead plant unchanged', () async {
+      final plant = _makePlant(id: 'p1').copyWith(deadAt: DateTime(2026));
+      datasource._plants.add(plant);
+
+      expect((await usecases.markAsWatered(plant)).lastWateredAt, isNull);
+      expect((await usecases.markAsFertilized(plant)).lastFertilizedAt, isNull);
+      expect((await usecases.getPlantById('p1'))?.isDead, isTrue);
     });
   });
 }

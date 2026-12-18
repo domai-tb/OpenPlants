@@ -32,7 +32,7 @@ class SymptomLoggerUseCases {
       try {
         final plants = await _plantCollection.loadPlants();
         final plant = plants.where((p) => p.id == entry.plantId).firstOrNull;
-        if (plant != null && plant.careStatus != CareStatus.needsAttention) {
+        if (plant != null && !plant.isDead && plant.careStatus != CareStatus.needsAttention) {
           final updated = plant.copyWith(careStatus: CareStatus.needsAttention);
           await _plantCollection.updatePlant(updated);
         }

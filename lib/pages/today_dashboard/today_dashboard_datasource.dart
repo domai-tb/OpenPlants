@@ -10,6 +10,9 @@ class TodayDashboardDataSource {
   Future<DashboardData> fetchDashboardData() async {
     final plants = await plantCollection.loadPlants();
 
-    return DashboardData(totalPlantCount: plants.length);
+    return DashboardData(
+      alivePlantCount: plants.where((p) => !p.isDead).length,
+      deadPlantCount: plants.where((p) => p.isDead).length,
+    );
   }
 }

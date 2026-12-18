@@ -9,6 +9,8 @@ import 'package:openplants/core/constants.dart';
 import 'package:openplants/l10n/l10n_x.dart';
 import 'package:openplants/pages/plant_collection/plant_collection_item_entity.dart';
 import 'package:openplants/pages/plant_collection/plant_collection_usecases.dart';
+import 'package:openplants/pages/plant_collection/plant_deletion_coordinator.dart';
+import 'package:openplants/widgets/confirm_dialog.dart';
 import 'package:openplants/pages/plant_identification/classifier/classification_result.dart';
 import 'package:openplants/pages/plant_identification/classifier/plant_classifier_usecases.dart';
 import 'package:openplants/pages/plant_identification/widgets/identification_picker.dart';
@@ -37,6 +39,7 @@ class _PlantCollectionFormPageState extends State<PlantCollectionFormPage> {
   late PlantCollectionUsecases _usecases;
   late PlantClassifierUsecases _identificationUsecases;
   late RoomProfilesUsecases _roomUsecases;
+  late PlantDeletionCoordinator _plantDeletion;
   bool _wired = false;
 
   File? _photoFile;
@@ -60,6 +63,7 @@ class _PlantCollectionFormPageState extends State<PlantCollectionFormPage> {
     if (_wired) return;
     final services = AppScope.of(context).services;
     _usecases = services.plantCollection;
+    _plantDeletion = services.plantDeletion;
     _identificationUsecases = services.plantIdentification;
     _roomUsecases = services.roomProfiles;
     _wired = true;
@@ -227,6 +231,35 @@ class _PlantCollectionFormPageState extends State<PlantCollectionFormPage> {
     } finally {
       if (mounted) {
         setState(() => _saving = false);
+      }
+    }
+  }
+
+  Future<void> _deletePlant() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => ConfirmDialog(
+        title: context.l10n.deletePlantTitle,
+        message: context.l10n.deletePlantConfirm(widget.plant!.name),
+        confirmLabel: context.l10n.deletePlant,
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      try {
+        await _plantDeletion.deletePlant(widget.plant!.id);
+        if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+      } catch (_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(context.l10n.generalFailureMessage),
+            action: SnackBarAction(
+              label: context.l10n.retry,
+              onPressed: () => unawaited(_deletePlant()),
+            ),
+          ),
+        );
       }
     }
   }
@@ -412,6 +445,17 @@ class _PlantCollectionFormPageState extends State<PlantCollectionFormPage> {
                 setState(() => _careStatus = selected.first);
               },
             ),
+            if (_isEditing) ...[
+              const SizedBox(height: 32),
+              OutlinedButton.icon(
+                onPressed: _deletePlant,
+                icon: Icon(Icons.delete, color: theme.colorScheme.error),
+                label: Text(
+                  context.l10n.deletePlant,
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+              ),
+            ],
           ],
         ),
       ),

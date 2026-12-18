@@ -54,6 +54,7 @@ class _TodayDashboardPageState extends State<TodayDashboardPage>
   String _query = '';
   CareStatus? _filterStatus;
   String? _filterRoomId;
+  bool _showDeadOnly = false;
   Map<String, String> _roomNames = {};
 
   @override
@@ -167,9 +168,10 @@ class _TodayDashboardPageState extends State<TodayDashboardPage>
     }
 
     final data = _data;
-    if (data == null || data.isEmpty) {
+    if (data == null || (data.isEmpty && !_showDeadOnly)) {
       return _OnboardingEmptyState(
         onNavigateToAddPlant: _openAddPlant,
+        onShowDeadOnly: data != null && data.deadPlantCount > 0 ? () => setState(() => _showDeadOnly = true) : null,
       );
     }
 
@@ -202,6 +204,7 @@ class _TodayDashboardPageState extends State<TodayDashboardPage>
                         query: _query,
                         filterStatus: _filterStatus,
                         filterRoomId: _filterRoomId,
+                        deadOnly: _showDeadOnly,
                         onRoomNamesChanged: _onRoomNamesChanged,
                       ),
                       const SizedBox(height: 32),
@@ -273,8 +276,11 @@ class _TodayDashboardPageState extends State<TodayDashboardPage>
             children: [
               _FilterChipWidget(
                 label: l10n.filterAll,
-                selected: _filterStatus == null,
-                onTap: () => _onFilterStatusChanged(null),
+                selected: _filterStatus == null && !_showDeadOnly,
+                onTap: () {
+                  _onFilterStatusChanged(null);
+                  setState(() => _showDeadOnly = false);
+                },
               ),
               _FilterChipWidget(
                 label: l10n.careStatusNeedsWater,
@@ -285,6 +291,11 @@ class _TodayDashboardPageState extends State<TodayDashboardPage>
                 label: l10n.careStatusNeedsFertilizer,
                 selected: _filterStatus == CareStatus.needsFertilizer,
                 onTap: () => _onFilterStatusChanged(CareStatus.needsFertilizer),
+              ),
+              _FilterChipWidget(
+                label: l10n.plantDead,
+                selected: _showDeadOnly,
+                onTap: () => setState(() => _showDeadOnly = !_showDeadOnly),
               ),
             ],
           ),
@@ -585,8 +596,9 @@ class _ActionButton extends StatelessWidget {
 
 class _OnboardingEmptyState extends StatelessWidget {
   final VoidCallback? onNavigateToAddPlant;
+  final VoidCallback? onShowDeadOnly;
 
-  const _OnboardingEmptyState({this.onNavigateToAddPlant});
+  const _OnboardingEmptyState({this.onNavigateToAddPlant, this.onShowDeadOnly});
 
   @override
   Widget build(BuildContext context) {
@@ -624,6 +636,14 @@ class _OnboardingEmptyState extends StatelessWidget {
               icon: const Icon(Icons.add),
               label: Text(l10n.quickAddPlant),
             ),
+            if (onShowDeadOnly != null) ...[
+              const SizedBox(height: 12),
+              TextButton.icon(
+                onPressed: onShowDeadOnly,
+                icon: const Text('💀', style: TextStyle(fontSize: 18)),
+                label: Text(l10n.plantDead),
+              ),
+            ],
           ],
         ),
       ),
