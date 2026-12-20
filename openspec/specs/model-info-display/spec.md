@@ -2,35 +2,42 @@
 
 ## Purpose
 
-Read-only page showing installed ONNX model metadata, license, limitations, and confidence behavior.
+Page showing ONNX model metadata, license, confidence behavior, and model-management actions.
 
 ## Requirements
 
-### Requirement: Model info page displays metadata
+### Requirement: Model information supports downloading and managing the model
 
-The system SHALL provide a "Model Information" page that displays available model details and installation state, with actions to open the official external download page, import or replace an archive, and remove an installed model.
+The Model Information page SHALL show model details and provide in-app download, replacement, and removal actions.
 
 #### Scenario: Page shows model identity
-- **WHEN** the user navigates to the Model Information page
-- **THEN** the model name and installed source revision are displayed prominently at the top
-- **AND** the page clearly says when no model is installed
+- **WHEN** the user opens Model Information
+- **THEN** the model name and installed source revision are shown when metadata provides one
+- **AND** the installed package fingerprint is shown when source revision is unavailable
+- **AND** the page clearly identifies when no model is installed
 
-#### Scenario: Page shows license
-- **WHEN** the user views the Model Information page
+#### Scenario: Page shows license and technical details
+- **WHEN** the user views Model Information
 - **THEN** the model license identifier is displayed
-
-#### Scenario: Page shows technical details
-- **WHEN** the user views the Model Information page with a model installed
-- **THEN** input dimensions and label count are displayed from the installed package metadata
+- **AND** installed model input dimensions and label count come from package metadata
 
 #### Scenario: Page shows confidence behavior
-- **WHEN** the user views the Model Information page
-- **THEN** a human-readable description of confidence behavior is shown
+- **WHEN** the user views Model Information
+- **THEN** a human-readable description of raw logits and app-side softmax is shown
 
-#### Scenario: User opens download or import action
-- **WHEN** the user chooses to obtain a model or import one
-- **THEN** the app opens the official Hugging Face location in the external browser or launches the system document picker
-- **AND** the app does not download the model itself
+#### Scenario: User starts a model download
+- **WHEN** the user chooses Download model
+- **THEN** the app downloads the official runtime files in-app and shows progress
+- **AND** it does not open a file picker
+
+#### Scenario: Download succeeds
+- **WHEN** all downloaded files pass validation and activation succeeds
+- **THEN** Model Information refreshes and shows the installed package
+
+#### Scenario: Download is cancelled or fails
+- **WHEN** the user cancels the download or a download or validation error occurs
+- **THEN** Model Information shows a retryable error
+- **AND** any previously installed model remains available
 
 #### Scenario: User removes installed model
 - **WHEN** the user confirms removal of the installed model
@@ -66,13 +73,14 @@ The system SHALL implement the Model Information page using the project's 5-file
 
 ### Requirement: Metadata reflects installation state
 
-The system SHALL derive installed model revision, input/output details, label count, and confidence behavior from the active package's `onnx_export_info.json`. Static source and license information SHALL remain available when no model is installed.
+The system SHALL derive available input/output details, label count, and confidence behavior from the active package metadata. Static source and license information SHALL remain available when no model is installed.
 
 #### Scenario: Model metadata is available without a model
-- **WHEN** the Model Information page loads and no model is installed
+- **WHEN** Model Information loads with no model installed
 - **THEN** the model source and license information remain visible
 - **AND** the page identifies the model as not installed
 
 #### Scenario: Installed model metadata is shown
 - **WHEN** a valid model package is installed
-- **THEN** the page displays its source revision, input dimensions, label count, and confidence behavior from the package metadata
+- **THEN** the page displays its source revision when present, or its deterministic package fingerprint when absent
+- **AND** input dimensions, label count, and confidence behavior come from package metadata

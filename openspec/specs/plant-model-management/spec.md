@@ -2,77 +2,113 @@
 
 ## Purpose
 
-Defines how the plant identification ONNX model is distributed, imported, validated, and managed as a user-installed package separate from the app.
+Defines how the plant identification ONNX model is distributed, downloaded, validated, and managed as a user-installed file set separate from the app.
 
 ## Requirements
 
-### Requirement: Model package is distributed separately from the app
-The system SHALL define one flat ZIP package containing `model.onnx`, `model.onnx.data`, `labels.json`, and `onnx_export_info.json`. The release process SHALL generate the package from the pinned model export and publish it separately from the Android app package. The Android app SHALL NOT bundle the ONNX graph or external model data.
+### Requirement: Model files are distributed separately from the app
+The official OpenPlants ONNX repository SHALL provide `model.onnx`, `model.onnx.data`, `labels.json`, and `onnx_export_info.json` as separate root files. The Android app SHALL NOT bundle the ONNX graph or external model data, and its build SHALL NOT require model export.
 
-#### Scenario: Release package is generated
-- **WHEN** maintainers prepare a model package release
-- **THEN** the exporter creates a ZIP with the four required root-level files and records the source model revision
-- **AND** the ZIP is available as a separate release artifact for publication to the official Hugging Face model repository
+#### Scenario: Model files are obtained from the official repository
+- **WHEN** a user starts the in-app model download
+- **THEN** the app downloads the four runtime files from the official Hugging Face ONNX repository over HTTPS
+- **AND** all four files come from one repository revision
+- **AND** the app does not require browser download or local-file selection
+- **AND** inference remains on-device
 
 #### Scenario: App package is built without model weights
-- **WHEN** the Android app is built from a clean checkout
-- **THEN** the app build does not need to run the ONNX export
-- **AND** the APK does not contain `model.onnx` or `model.onnx.data`
+- **WHEN** the Android app is built from a clean checkout without model export
+- **THEN** the build succeeds without model files in Flutter assets
+- **AND** the APK contains neither `model.onnx` nor `model.onnx.data`
 
-### Requirement: Model archive is imported locally
-The system SHALL let the user select a local model ZIP through the Android system document picker. Import and inference SHALL work without network access in the app process.
+### Requirement: Model files are downloaded as one package
+The system SHALL download the four runtime files from the official public Hugging Face repository only after a user requests the download. It SHALL not import model files from local storage or download model updates automatically.
 
-#### Scenario: User imports a downloaded archive
-- **WHEN** the user selects a supported model ZIP from device storage
-- **THEN** the app imports it into app-private persistent storage
-- **AND** the user can use identification without the app downloading model files
+#### Scenario: User starts a model download
+- **WHEN** the user chooses Download model
+- **THEN** the app downloads `model.onnx`, `model.onnx.data`, `labels.json`, and `onnx_export_info.json` from one repository revision
+- **AND** the app shows download progress
 
-#### Scenario: User cancels archive selection
-- **WHEN** the system document picker is cancelled
-- **THEN** the current model state remains unchanged
-- **AND** onboarding and plant-care features remain usable
+#### Scenario: User cancels a download
+- **WHEN** the user cancels an in-progress download
+- **THEN** temporary files are discarded
+- **AND** the active model and settings remain unchanged
 
-#### Scenario: User opens the model download action
-- **WHEN** the user chooses to download the model from the app
-- **THEN** the app opens the official Hugging Face archive location in the external browser
-- **AND** the app itself does not request or transfer model bytes
+#### Scenario: Download cannot reach the repository
+- **WHEN** a request fails, times out, or the device has no network access
+- **THEN** the app reports a retryable download error
+- **AND** the active model and settings remain unchanged
 
-### Requirement: Imported archives are validated before activation
-The system SHALL stream only the required flat archive entries into a staging directory and reject unsafe, corrupt, incomplete, oversized, or incompatible packages before changing the installed model.
+### Requirement: Downloaded model files are validated before activation
+The system SHALL stream downloaded files into staging and reject incomplete, oversized, unreadable, corrupt, or incompatible packages before changing the active model.
 
-#### Scenario: Package has a missing or unexpected entry
-- **WHEN** a selected ZIP omits a required file or contains a duplicate, nested, encrypted, path-traversal, or unexpected entry
-- **THEN** the import fails with a user-visible error
-- **AND** the existing installed model remains available
+#### Scenario: Downloaded files exceed supported size or cannot be read
+- **WHEN** a downloaded file is empty, unreadable, or the combined file size exceeds 1 GiB
+- **THEN** the download fails, temporary state is cleaned up, and the current installation is preserved
 
-#### Scenario: Package has incompatible metadata or labels
-- **WHEN** `onnx_export_info.json` does not identify a supported model and input/output contract, or the label count does not match the output shape
-- **THEN** the package is rejected before activation
-- **AND** the existing installed model remains unchanged
+#### Scenario: Metadata or ONNX contract is incompatible
+- **WHEN** metadata names or shapes conflict with `pixel_values` `[1, 3, 224, 224]` and `logits` `[1, 14829]`, a declared dtype conflicts, or the actual ONNX session does not expose those names, shapes, and float32 types
+- **THEN** the package is rejected before activation and the current installation remains unchanged
 
-#### Scenario: Package is corrupt or cannot be written
-- **WHEN** archive integrity, ONNX session creation, disk capacity, or final activation fails
-- **THEN** the app reports the import failure and cleans up temporary state
-- **AND** the existing installed model remains unchanged
+#### Scenario: Current repository metadata omits optional fields
+- **WHEN** `source_model` is `.`, `source_revision` is null, or `output_dtype` is absent, as in the current official repository
+- **THEN** the package is accepted if supported input/output metadata, actual ONNX contract, output semantics, and labels validate
+- **AND** the app uses the package fingerprint instead of claiming a source revision
+
+#### Scenario: Current output semantics are present
+- **WHEN** metadata uses `raw logits; apply softmax if probabilities are needed`
+- **THEN** the package is accepted and Model Information describes the app's softmax behavior
+
+#### Scenario: Labels do not match model output
+- **WHEN** labels are not non-empty strings indexed exactly from `0` through `14828`
+- **THEN** the package is rejected before activation and the current installation remains unchanged
+
+#### Scenario: Staged ONNX session cannot be created
+- **WHEN** the graph is corrupt or ONNX session creation fails
+- **THEN** the download fails and the current installation remains unchanged
+
+#### Scenario: Activation is interrupted
+- **WHEN** the app stops during replacement and restarts
+- **THEN** recovery selects a complete old or new installation before model access
+- **AND** an uncommitted replacement does not displace the old installation
 
 ### Requirement: Model installation is durable and manageable
-The system SHALL store the active model package in app-private persistent storage and expose its installed state, source revision, replacement, and removal through Model Information. Removing a model SHALL delete only its dedicated model files.
+The system SHALL store the active model file set in app-private persistent storage and expose its installed state, optional source revision, package fingerprint, replacement, and removal through Model Information. Removing a model SHALL delete only its dedicated files.
 
 #### Scenario: Model is installed
-- **WHEN** all required files are valid and the staged model session can be created
-- **THEN** the app activates the package as one installation
-- **AND** subsequent classifier sessions use its graph, external data, and matching labels
+- **WHEN** all required files are valid and an ONNX session can be created from the staged graph
+- **THEN** the app activates the complete file set as one installation
+- **AND** classifier sessions use its graph, external data, metadata, and matching labels
 
 #### Scenario: Model is replaced or removed
 - **WHEN** the user replaces or removes an installed model
-- **THEN** the current ONNX session is closed before its files change
-- **AND** a later inference either uses the replacement package or reports that no model is installed
-- **AND** plant records and app settings are unchanged
+- **THEN** new inference is blocked, in-flight inference completes, and the session closes before files change
+- **AND** cached labels are invalidated with the session
+- **AND** plant records and app settings remain unchanged
+
+#### Scenario: Metadata has no source revision
+- **WHEN** a valid installed model has no non-empty `source_revision`
+- **THEN** Model Information identifies it by its deterministic package fingerprint
 
 #### Scenario: App is upgraded with a compatible legacy cache
-- **WHEN** the app finds a complete legacy cache matching the supported bundled model identity
-- **THEN** it migrates the cache and matching labels to persistent model storage
+- **WHEN** the app finds a complete legacy cache whose identity and graph, sidecar, and bundled label digests match a shipped verified allowlist entry
+- **THEN** it validates and migrates the files without enabling plant identification
+
+#### Scenario: Legacy cache cannot be verified
+- **WHEN** the cache identity or any required digest has no exact allowlist entry
+- **THEN** migration is skipped and the user is offered the in-app model download
 
 #### Scenario: No compatible model exists
-- **WHEN** no installed package or migratable legacy cache is available
-- **THEN** the app reports the model as absent without blocking other app features
+- **WHEN** no installed model or verifiable legacy cache exists
+- **THEN** the app reports the model as absent and offers an in-app download without blocking other app features
+
+### Requirement: Package fingerprint identifies file contents
+The system SHALL compute a deterministic SHA-256 fingerprint from the required files in canonical order: `model.onnx`, `model.onnx.data`, `labels.json`, and `onnx_export_info.json`. The fingerprint SHALL identify content only and SHALL NOT be described as proof of publisher authenticity.
+
+#### Scenario: Identical file sets have the same fingerprint
+- **WHEN** the same four file contents are downloaded more than once
+- **THEN** they produce the same package fingerprint
+
+#### Scenario: Any file content changes
+- **WHEN** any required file content changes
+- **THEN** the resulting package fingerprint changes

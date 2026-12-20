@@ -7,10 +7,13 @@ import 'package:openplants/core/exceptions.dart';
 
 enum TemperatureUnit { celsius, fahrenheit }
 
+typedef SettingsChangeListener = Future<void> Function(Settings previous, Settings next);
+
 class SettingsController with ChangeNotifier {
   static const String _prefsKey = 'app_settings_json_v1';
 
   final SharedPreferences _prefs;
+  final List<SettingsChangeListener> _asyncListeners = [];
   Settings _settings;
 
   /// Classified failure from the last [load], or null when settings decoded.
@@ -50,13 +53,26 @@ class SettingsController with ChangeNotifier {
 
   Settings get settings => _settings;
 
+  void addAsyncListener(SettingsChangeListener listener) => _asyncListeners.add(listener);
+
+  void removeAsyncListener(SettingsChangeListener listener) => _asyncListeners.remove(listener);
+
   Future<void> update(Settings newSettings) async {
+    final previous = _settings;
     final raw = jsonEncode(newSettings.toJson());
     final saved = await _prefs.setString(_prefsKey, raw);
     if (!saved) throw StateError('Failed to persist "$_prefsKey" to SharedPreferences.');
 
     _settings = newSettings;
     notifyListeners();
+
+    if (previous.plantIdentificationEnabled != newSettings.plantIdentificationEnabled) {
+      final pending = <Future<void>>[];
+      for (final listener in List<SettingsChangeListener>.of(_asyncListeners)) {
+        pending.add(listener(previous, newSettings));
+      }
+      await Future.wait(pending);
+    }
   }
 }
 
@@ -67,6 +83,7 @@ class Settings {
   final bool useDarkmode;
   final bool useSystemTextScaling;
   final bool didCompleteOnboarding;
+  final bool plantIdentificationEnabled;
   final String? localeCode;
   final TemperatureUnit temperatureUnit;
   final bool notificationsEnabled;
@@ -78,6 +95,7 @@ class Settings {
     this.useDarkmode = false,
     this.useSystemTextScaling = true,
     this.didCompleteOnboarding = false,
+    this.plantIdentificationEnabled = false,
     this.localeCode,
     this.temperatureUnit = TemperatureUnit.celsius,
     this.notificationsEnabled = true,
@@ -90,6 +108,7 @@ class Settings {
     bool? useDarkmode,
     bool? useSystemTextScaling,
     bool? didCompleteOnboarding,
+    bool? plantIdentificationEnabled,
     Object? localeCode = _noChange,
     TemperatureUnit? temperatureUnit,
     bool? notificationsEnabled,
@@ -101,6 +120,7 @@ class Settings {
       useDarkmode: useDarkmode ?? this.useDarkmode,
       useSystemTextScaling: useSystemTextScaling ?? this.useSystemTextScaling,
       didCompleteOnboarding: didCompleteOnboarding ?? this.didCompleteOnboarding,
+      plantIdentificationEnabled: plantIdentificationEnabled ?? this.plantIdentificationEnabled,
       localeCode: identical(localeCode, _noChange) ? this.localeCode : localeCode as String?,
       temperatureUnit: temperatureUnit ?? this.temperatureUnit,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
@@ -124,6 +144,7 @@ class Settings {
       useDarkmode: boolOr('useDarkmode', fallback: defaults.useDarkmode),
       useSystemTextScaling: boolOr('useSystemTextScaling', fallback: defaults.useSystemTextScaling),
       didCompleteOnboarding: boolOr('didCompleteOnboarding', fallback: defaults.didCompleteOnboarding),
+      plantIdentificationEnabled: boolOr('plantIdentificationEnabled', fallback: defaults.plantIdentificationEnabled),
       localeCode: localeCode is String ? localeCode : defaults.localeCode,
       temperatureUnit: temperatureUnit == 'fahrenheit' ? TemperatureUnit.fahrenheit : defaults.temperatureUnit,
       notificationsEnabled: boolOr('notificationsEnabled', fallback: defaults.notificationsEnabled),
@@ -138,6 +159,7 @@ class Settings {
       'useDarkmode': useDarkmode,
       'useSystemTextScaling': useSystemTextScaling,
       'didCompleteOnboarding': didCompleteOnboarding,
+      'plantIdentificationEnabled': plantIdentificationEnabled,
       'localeCode': localeCode,
       'temperatureUnit': temperatureUnit == TemperatureUnit.fahrenheit ? 'fahrenheit' : 'celsius',
       'notificationsEnabled': notificationsEnabled,

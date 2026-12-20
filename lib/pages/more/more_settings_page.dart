@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:openplants/core/app_scope.dart';
 import 'package:openplants/core/settings.dart';
 import 'package:openplants/l10n/l10n.dart';
+import 'package:openplants/pages/model_info/model_info_page.dart';
 import 'package:openplants/l10n/l10n_x.dart';
 import 'package:openplants/widgets/app_segmented_triple_control.dart';
 
@@ -17,10 +20,7 @@ class MoreSettingsPage extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
-      appBar: AppBar(
-        title: Text(context.l10n.settingsTitle),
-        backgroundColor: theme.colorScheme.surface,
-      ),
+      appBar: AppBar(title: Text(context.l10n.settingsTitle), backgroundColor: theme.colorScheme.surface),
       body: AnimatedBuilder(
         animation: Listenable.merge([settingsController, services.localeService]),
         builder: (context, _) {
@@ -31,16 +31,13 @@ class MoreSettingsPage extends StatelessWidget {
           final initialSelection = settings.useSystemDarkmode
               ? 0
               : settings.useDarkmode
-                  ? 2
-                  : 1;
+              ? 2
+              : 1;
 
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              Text(
-                context.l10n.themeLabel,
-                style: theme.textTheme.headlineSmall,
-              ),
+              Text(context.l10n.themeLabel, style: theme.textTheme.headlineSmall),
               const SizedBox(height: 10),
               AppSegmentedTripleControl(
                 leftTitle: context.l10n.themeSystem,
@@ -54,19 +51,13 @@ class MoreSettingsPage extends StatelessWidget {
                   await _saveSettings(
                     context,
                     () => settingsController.update(
-                      settings.copyWith(
-                        useSystemDarkmode: useSystemDarkmode,
-                        useDarkmode: useDarkmode,
-                      ),
+                      settings.copyWith(useSystemDarkmode: useSystemDarkmode, useDarkmode: useDarkmode),
                     ),
                   );
                 },
               ),
               const SizedBox(height: 24),
-              Text(
-                context.l10n.languageLabel,
-                style: theme.textTheme.headlineSmall,
-              ),
+              Text(context.l10n.languageLabel, style: theme.textTheme.headlineSmall),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 initialValue: settings.localeCode != null && supportedLocaleCodes.contains(settings.localeCode)
@@ -77,65 +68,43 @@ class MoreSettingsPage extends StatelessWidget {
                   contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                 ),
                 items: [
-                  DropdownMenuItem(
-                    value: 'system',
-                    child: Text(context.l10n.languageSystem),
-                  ),
+                  DropdownMenuItem(value: 'system', child: Text(context.l10n.languageSystem)),
                   ...AppLocalizations.supportedLocales.map(
                     (locale) => DropdownMenuItem(
                       value: locale.languageCode,
-                      child: Text(
-                        switch (locale.languageCode) {
-                          'en' => context.l10n.languageEnglish,
-                          'de' => context.l10n.languageGerman,
-                          'es' => context.l10n.languageSpanish,
-                          _ => locale.languageCode,
-                        },
-                      ),
+                      child: Text(switch (locale.languageCode) {
+                        'en' => context.l10n.languageEnglish,
+                        'de' => context.l10n.languageGerman,
+                        'es' => context.l10n.languageSpanish,
+                        _ => locale.languageCode,
+                      }),
                     ),
                   ),
                 ],
                 onChanged: (val) async {
                   if (val == null) return;
-                  await _saveSettings(
-                    context,
-                    () => services.localeService.setLocale(val == 'system' ? null : val),
-                  );
+                  await _saveSettings(context, () => services.localeService.setLocale(val == 'system' ? null : val));
                 },
               ),
               const SizedBox(height: 24),
-              Text(
-                context.l10n.temperatureUnitLabel,
-                style: theme.textTheme.headlineSmall,
-              ),
+              Text(context.l10n.temperatureUnitLabel, style: theme.textTheme.headlineSmall),
               const SizedBox(height: 10),
               SegmentedButton<TemperatureUnit>(
                 segments: [
-                  ButtonSegment(
-                    value: TemperatureUnit.celsius,
-                    label: Text(context.l10n.temperatureCelsius),
-                  ),
-                  ButtonSegment(
-                    value: TemperatureUnit.fahrenheit,
-                    label: Text(context.l10n.temperatureFahrenheit),
-                  ),
+                  ButtonSegment(value: TemperatureUnit.celsius, label: Text(context.l10n.temperatureCelsius)),
+                  ButtonSegment(value: TemperatureUnit.fahrenheit, label: Text(context.l10n.temperatureFahrenheit)),
                 ],
                 selected: {settings.temperatureUnit},
                 onSelectionChanged: (selected) async {
                   if (selected.isEmpty) return;
                   await _saveSettings(
                     context,
-                    () => settingsController.update(
-                      settings.copyWith(temperatureUnit: selected.first),
-                    ),
+                    () => settingsController.update(settings.copyWith(temperatureUnit: selected.first)),
                   );
                 },
               ),
               const SizedBox(height: 24),
-              Text(
-                context.l10n.accessibilityLabel,
-                style: theme.textTheme.headlineSmall,
-              ),
+              Text(context.l10n.accessibilityLabel, style: theme.textTheme.headlineSmall),
               const SizedBox(height: 10),
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
@@ -148,12 +117,56 @@ class MoreSettingsPage extends StatelessWidget {
                   );
                 },
               ),
+              const SizedBox(height: 24),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: Text(context.l10n.plantIdentificationSetting),
+                subtitle: Text(context.l10n.plantIdentificationSettingDescription),
+                value: settings.plantIdentificationEnabled,
+                onChanged: (value) async {
+                  if (value) {
+                    var modelInstalled = false;
+                    try {
+                      modelInstalled = (await services.modelInfo.getModelInfo()).isInstalled;
+                    } catch (_) {}
+                    if (!context.mounted) return;
+                    if (!modelInstalled) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(context.l10n.plantIdModelMissingDescription),
+                          action: SnackBarAction(
+                            label: context.l10n.modelDownload,
+                            onPressed: () => _openModelInfo(context),
+                          ),
+                        ),
+                      );
+                      return;
+                    }
+                  }
+                  await _saveSettings(
+                    context,
+                    () => settingsController.update(
+                      settingsController.settings.copyWith(plantIdentificationEnabled: value),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.download),
+                title: Text(context.l10n.modelDownload),
+                onTap: () => _openModelInfo(context),
+              ),
             ],
           );
         },
       ),
     );
   }
+}
+
+void _openModelInfo(BuildContext context) {
+  unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ModelInfoPage())));
 }
 
 Future<void> _saveSettings(BuildContext context, Future<void> Function() save) async {

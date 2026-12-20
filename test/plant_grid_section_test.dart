@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -13,10 +15,29 @@ import 'package:openplants/pages/plant_collection/plant_collection_item_entity.d
 import 'package:openplants/pages/today_dashboard/plant_grid_section.dart';
 
 void main() {
+  late Directory supportDirectory;
+  const pathProviderChannel = MethodChannel('plugins.flutter.io/path_provider');
+
+  setUpAll(() async {
+    supportDirectory = await Directory.systemTemp.createTemp('plant_grid_section_test_');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      pathProviderChannel,
+      (_) async => supportDirectory.path,
+    );
+  });
+
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await sl.reset();
     await init();
+  });
+
+  tearDownAll(() async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      pathProviderChannel,
+      null,
+    );
+    await supportDirectory.delete(recursive: true);
   });
 
   /// Builds a PlantGridSection wrapped in the app's DI and localization tree.
@@ -47,9 +68,7 @@ void main() {
   }
 
   /// Variation of [buildPage] with a custom [onNavigateToPlantDetail] callback.
-  Widget buildPageWithCallback(
-    void Function(String id) onNavigateToPlantDetail,
-  ) {
+  Widget buildPageWithCallback(void Function(String id) onNavigateToPlantDetail) {
     return AppScope(
       settings: sl<SettingsController>(),
       services: sl(),
@@ -58,11 +77,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: SingleChildScrollView(
-            child: PlantGridSection(
-              onNavigateToPlantDetail: onNavigateToPlantDetail,
-            ),
-          ),
+          body: SingleChildScrollView(child: PlantGridSection(onNavigateToPlantDetail: onNavigateToPlantDetail)),
         ),
       ),
     );
@@ -74,13 +89,7 @@ void main() {
 
       final loadingGrid = find.byType(GridView);
       expect(loadingGrid, findsOneWidget);
-      expect(
-        find.descendant(
-          of: loadingGrid,
-          matching: find.byType(Container),
-        ),
-        findsNWidgets(4),
-      );
+      expect(find.descendant(of: loadingGrid, matching: find.byType(Container)), findsNWidgets(4));
       expect(find.text('No plants yet'), findsNothing);
     });
 
@@ -133,9 +142,7 @@ void main() {
         ]),
       );
 
-      await tester.pumpWidget(
-        buildPageWithCallback(navigatedPlants.add),
-      );
+      await tester.pumpWidget(buildPageWithCallback(navigatedPlants.add));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Tappable Plant'));

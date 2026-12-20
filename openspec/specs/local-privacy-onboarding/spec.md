@@ -26,34 +26,28 @@ The system SHALL display a dedicated privacy page as the second step in the firs
 - **AND** the user taps the "Next" button
 - **THEN** the system SHALL advance to the preferences page
 
-### Requirement: Four privacy promises are stated
+### Requirement: Privacy promises disclose model download
 
-The privacy page SHALL state the following four promises, each with an appropriate icon:
-
-1. **Works Locally** — All data and processing happen on-device. No internet connection is needed.
-2. **No Account Required** — No sign-up, login, or account creation. Just open and use.
-3. **Photos Stay Private** — Plant photos are processed on-device and are never uploaded.
-4. **No Third Parties** — No analytics SDKs, no ad trackers, no external services.
+The privacy page SHALL explain that a user-requested model download uses internet access while photos, plant data, and identification remain on-device.
 
 #### Scenario: "Works Locally" promise is displayed
 - **WHEN** the privacy page is rendered
-- **THEN** a row or card SHALL display with heading "Works Locally" and an appropriate icon (e.g. `Icons.phonelink_off_outlined`)
-- **AND** body text SHALL explain that all data and processing happen on-device
+- **THEN** a row or card SHALL explain that plant photos and identification are processed on-device
+- **AND** it SHALL state that internet access is needed to download the optional model
 
 #### Scenario: "No Account Required" promise is displayed
 - **WHEN** the privacy page is rendered
-- **THEN** a row or card SHALL display with heading "No Account Required" and an appropriate icon (e.g. `Icons.person_off_outlined`)
-- **AND** body text SHALL explain that no sign-up or login is needed
+- **THEN** a row or card SHALL explain that no sign-up, login, or account creation is needed
 
 #### Scenario: "Photos Stay Private" promise is displayed
 - **WHEN** the privacy page is rendered
-- **THEN** a row or card SHALL display with heading "Photos Stay Private" and an appropriate icon (e.g. `Icons.cloud_off_outlined`)
-- **AND** body text SHALL explain that photos are processed on-device and never uploaded
+- **THEN** a row or card SHALL explain that plant photos are processed on-device and are never uploaded
 
-#### Scenario: "No Third Parties" promise is displayed
+#### Scenario: "No Tracking" promise is displayed
 - **WHEN** the privacy page is rendered
-- **THEN** a row or card SHALL display with heading "No Third Parties" and an appropriate icon (e.g. `Icons.shield_outlined`)
-- **AND** body text SHALL explain that no analytics, trackers, or external services are used
+- **THEN** a row or card SHALL explain that the app uses no analytics or ad trackers
+- **AND** it SHALL disclose that a user-requested model download contacts the official Hugging Face repository
+- **AND** it SHALL state that photos and plant data are not sent with that download
 
 ### Requirement: Privacy summary is visible on the intro page
 
@@ -86,19 +80,21 @@ Completing the onboarding (after the preferences page) SHALL still set `didCompl
 - **THEN** `didCompleteOnboarding` SHALL be set to `true`
 - **AND** the user SHALL be taken to the HomePage on subsequent launches
 
-### Requirement: Optional plant identification model setup
+### Requirement: Optional model download during onboarding
 
-The onboarding flow SHALL offer a skippable step where the user can open the official model download page or import a previously downloaded model ZIP. Model setup SHALL NOT be required to finish onboarding.
+The onboarding flow SHALL offer a skippable in-app model download. Model setup SHALL NOT be required to finish onboarding.
 
-#### Scenario: User imports a model during onboarding
-- **WHEN** the user selects a valid model ZIP in the setup step
-- **THEN** the app installs it and onboarding can continue to completion
+#### Scenario: User downloads a model during onboarding
+- **WHEN** the user downloads a valid model package
+- **THEN** the app installs the model without enabling plant identification
+- **AND** onboarding can continue to completion
 
 #### Scenario: User skips model setup
 - **WHEN** the user skips the setup step without an installed model
 - **THEN** onboarding completes normally
-- **AND** the user can import the model later from Model Information or plant identification
+- **AND** the user can download the model later from Model Information, Settings, or plant identification
 
-#### Scenario: Import is cancelled or fails
-- **WHEN** the user cancels archive selection or import reports an error
+#### Scenario: Download is cancelled or fails
+- **WHEN** the user cancels the download or a download or validation error occurs
 - **THEN** onboarding remains usable and can still be completed without the model
+- **AND** any previously installed model remains available

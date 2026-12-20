@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,9 +18,25 @@ import 'package:openplants/pages/today_dashboard/today_dashboard_page.dart';
 import 'package:openplants/widgets/app_search_bar.dart';
 
 void main() {
+  late Directory supportDirectory;
+  const pathProviderChannel = MethodChannel('plugins.flutter.io/path_provider');
+
   setUpAll(() async {
+    supportDirectory = await Directory.systemTemp.createTemp('today_dashboard_page_test_');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      pathProviderChannel,
+      (_) async => supportDirectory.path,
+    );
     SharedPreferences.setMockInitialValues({});
     await init();
+  });
+
+  tearDownAll(() async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      pathProviderChannel,
+      null,
+    );
+    await supportDirectory.delete(recursive: true);
   });
 
   setUp(() {
@@ -70,12 +88,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
       await sl<PlantCollectionRepository>().replaceAllPlants([
-        PlantEntity(
-          id: 'alive-1',
-          name: 'Alive One',
-          createdAt: DateTime(2026),
-          updatedAt: DateTime(2026),
-        ),
+        PlantEntity(id: 'alive-1', name: 'Alive One', createdAt: DateTime(2026), updatedAt: DateTime(2026)),
         PlantEntity(
           id: 'dead-1',
           name: 'Dead One',

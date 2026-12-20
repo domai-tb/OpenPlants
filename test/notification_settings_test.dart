@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -13,11 +16,26 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late SettingsController settings;
+  late Directory supportDirectory;
+  const pathProviderChannel = MethodChannel('plugins.flutter.io/path_provider');
 
   setUpAll(() async {
+    supportDirectory = await Directory.systemTemp.createTemp('notification_settings_test_');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      pathProviderChannel,
+      (_) async => supportDirectory.path,
+    );
     SharedPreferences.setMockInitialValues({});
     await ic.init();
     settings = ic.sl<SettingsController>();
+  });
+
+  tearDownAll(() async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      pathProviderChannel,
+      null,
+    );
+    await supportDirectory.delete(recursive: true);
   });
 
   group('NotificationSettingsPage', () {
@@ -26,11 +44,7 @@ void main() {
         MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: AppScope(
-            settings: settings,
-            services: ic.sl(),
-            child: const NotificationSettingsPage(),
-          ),
+          home: AppScope(settings: settings, services: ic.sl(), child: const NotificationSettingsPage()),
         ),
       );
 

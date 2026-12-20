@@ -102,7 +102,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get onboardingPrivacyWorksLocallyBody =>
-      'Alle Daten und Verarbeitungen finden auf dem Gerät statt. Keine Internetverbindung nötig.';
+      'Pflanzendaten, Fotos und Erkennung bleiben auf dem Gerät. Internet wird nur zum Herunterladen des optionalen Modells benötigt.';
 
   @override
   String get onboardingPrivacyNoAccount => 'Kein Konto nötig';
@@ -119,11 +119,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Pflanzenfotos werden auf dem Gerät verarbeitet und nie hochgeladen.';
 
   @override
-  String get onboardingPrivacyNoThirdParties => 'Keine Drittanbieter';
+  String get onboardingPrivacyNoThirdParties => 'Kein Tracking';
 
   @override
   String get onboardingPrivacyNoThirdPartiesBody =>
-      'Keine Analytics-SDKs, keine Werbe-Tracker, keine externen Dienste.';
+      'Keine Analyse-SDKs und keine Werbe-Tracker. Beim freiwilligen Modell-Download kontaktiert die App das offizielle Repository auf Hugging Face. Fotos und Pflanzendaten werden dabei nicht gesendet.';
 
   @override
   String get onboardingPrivacyBadgeLocal => 'Lokal';
@@ -1579,6 +1579,143 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get plantIdentificationTitle => 'Pflanzen-ID';
+
+  @override
+  String get modelInformationTitle => 'Modellinformationen';
+
+  @override
+  String get modelInstalledStatus => 'Modell installiert';
+
+  @override
+  String get modelMissingStatus => 'Modell nicht installiert';
+
+  @override
+  String get modelSourceRevision => 'Quellrevision';
+
+  @override
+  String get modelPackageFingerprint => 'Paket-Fingerabdruck';
+
+  @override
+  String get modelLicense => 'Lizenz';
+
+  @override
+  String get modelTechnicalDetails => 'Technische Details';
+
+  @override
+  String get modelInputDimensions => 'Eingabemaße';
+
+  @override
+  String get modelLabelCount => 'Artenbezeichnungen';
+
+  @override
+  String get modelConfidenceBehavior => 'Konfidenzverhalten';
+
+  @override
+  String get modelConfidenceDescription =>
+      'Das Modell liefert rohe Logits. OpenPlants wendet Softmax an, um die Konfidenz anzuzeigen.';
+
+  @override
+  String get modelSource => 'Quelle';
+
+  @override
+  String get modelDownloadHelp =>
+      'Die App lädt model.onnx, model.onnx.data, labels.json und onnx_export_info.json gemeinsam herunter und prüft sie. Fotos und Erkennung bleiben auf dem Gerät.';
+
+  @override
+  String get modelDownloadProgress => 'Modelldateien werden heruntergeladen';
+
+  @override
+  String get modelDownload => 'Modell herunterladen';
+
+  @override
+  String get modelReplace => 'Modell ersetzen';
+
+  @override
+  String get modelRemove => 'Modell entfernen';
+
+  @override
+  String get modelRemoveConfirmationTitle => 'Installiertes Modell entfernen?';
+
+  @override
+  String get modelRemoveConfirmationBody =>
+      'Nur Modelldateien werden entfernt. Pflanzendaten und Einstellungen bleiben erhalten.';
+
+  @override
+  String get modelDownloadFailed =>
+      'Modell-Download fehlgeschlagen. Das installierte Modell blieb erhalten. Prüfe die Verbindung und versuche es erneut.';
+
+  @override
+  String get modelDownloadSucceeded => 'Modell installiert.';
+
+  @override
+  String get modelDownloadCancelled =>
+      'Modell-Download abgebrochen. Das installierte Modell blieb erhalten.';
+
+  @override
+  String get modelCancelDownload => 'Download abbrechen';
+
+  @override
+  String get modelRemoveFailed =>
+      'Entfernen fehlgeschlagen. Das installierte Modell blieb erhalten.';
+
+  @override
+  String get modelRemoveSucceeded => 'Modell entfernt.';
+
+  @override
+  String get plantIdentificationSetting => 'Pflanzenerkennung';
+
+  @override
+  String get plantIdentificationSettingDescription =>
+      'Pflanzen mit dem lokal installierten Modell erkennen.';
+
+  @override
+  String get plantIdDisabledTitle => 'Pflanzenerkennung ist ausgeschaltet';
+
+  @override
+  String get plantIdDisabledDescription =>
+      'Aktiviere die Pflanzenerkennung in den Einstellungen, um diese Funktion zu nutzen.';
+
+  @override
+  String get plantIdModelMissingTitle => 'Modelldateien werden benötigt';
+
+  @override
+  String get plantIdModelMissingDescription =>
+      'Lade das optionale Modell herunter, bevor du die Pflanzenerkennung verwendest. Fotos bleiben auf dem Gerät.';
+
+  @override
+  String get plantIdOpenSettings => 'Einstellungen öffnen';
+
+  @override
+  String get plantIdOpenModelInfo => 'Modellinformationen';
+
+  @override
+  String get plantIdDownloadModel => 'Modell herunterladen';
+
+  @override
+  String get addPlantModelMissingTitle => 'Erkennungsmodell nicht installiert';
+
+  @override
+  String get addPlantModelMissingDescription =>
+      'Lade das optionale Modell herunter, um dieses Foto zu erkennen, oder gib die Pflanzenart manuell ein.';
+
+  @override
+  String get addPlantDownloadModel => 'Modell herunterladen';
+
+  @override
+  String get addPlantEnterSpeciesManually => 'Pflanzenart manuell eingeben';
+
+  @override
+  String get onboardingModelSetupTitle => 'Optionale Pflanzenerkennung';
+
+  @override
+  String get onboardingModelSetupBody =>
+      'Lade das optionale Modell herunter, wenn du möchtest. Fotos und Erkennung bleiben auf dem Gerät. Du kannst diesen Schritt überspringen und später einrichten.';
+
+  @override
+  String get onboardingModelSetupDownload => 'Modell herunterladen';
+
+  @override
+  String get onboardingModelSetupSkip => 'Modelleinrichtung überspringen';
 
   @override
   String get speciesLibrarySearchHint => 'Arten suchen...';

@@ -10,6 +10,7 @@ import 'package:openplants/l10n/l10n_x.dart';
 import 'package:openplants/pages/plant_collection/plant_collection_item_entity.dart';
 import 'package:openplants/pages/plant_collection/plant_collection_usecases.dart';
 import 'package:openplants/pages/plant_collection/plant_deletion_coordinator.dart';
+import 'package:openplants/pages/model_info/model_info_page.dart';
 import 'package:openplants/widgets/confirm_dialog.dart';
 import 'package:openplants/pages/plant_identification/classifier/classification_result.dart';
 import 'package:openplants/pages/plant_identification/classifier/plant_classifier_usecases.dart';
@@ -121,15 +122,24 @@ class _PlantCollectionFormPageState extends State<PlantCollectionFormPage> {
 
     if (source == null || !mounted) return;
 
-    final picker = ImagePicker();
-    final image = await picker.pickImage(source: source);
+    final settings = AppScope.of(context).settings;
+    if (source == ImageSource.camera &&
+        settings.settings.plantIdentificationEnabled &&
+        !await _ensureModelInstalledForIdentification()) {
+      return;
+    }
+    if (!mounted) return;
+
+    final image = await ImagePicker().pickImage(source: source);
 
     if (image != null && mounted) {
       setState(() {
         _photoFile = File(image.path);
         _existingPhotoPath = null;
       });
-      unawaited(_runIdentification());
+      if (AppScope.of(context).settings.settings.plantIdentificationEnabled) {
+        unawaited(source == ImageSource.camera ? _runIdentification() : _identifyAfterModelCheck());
+      }
     }
   }
 
@@ -141,6 +151,54 @@ class _PlantCollectionFormPageState extends State<PlantCollectionFormPage> {
       _photoIdentificationState = PhotoIdentificationState.idle;
       _identificationResults = [];
     });
+  }
+
+  Future<bool> _ensureModelInstalledForIdentification() async {
+    final services = AppScope.of(context).services;
+    var modelInstalled = false;
+    try {
+      modelInstalled = (await services.modelInfo.getModelInfo()).isInstalled;
+    } catch (_) {}
+
+    if (!mounted) return false;
+    if (!modelInstalled) {
+      final downloadModel = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(context.l10n.addPlantModelMissingTitle),
+          content: Text(context.l10n.addPlantModelMissingDescription),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(context.l10n.addPlantEnterSpeciesManually),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(context.l10n.addPlantDownloadModel),
+            ),
+          ],
+        ),
+      );
+      if (downloadModel != true || !mounted) return false;
+
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ModelInfoPage()));
+      if (!mounted) return false;
+      try {
+        modelInstalled = (await services.modelInfo.getModelInfo()).isInstalled;
+      } catch (_) {
+        modelInstalled = false;
+      }
+    }
+
+    return mounted && modelInstalled;
+  }
+
+  Future<void> _identifyAfterModelCheck() async {
+    final settings = AppScope.of(context).settings;
+    if (!settings.settings.plantIdentificationEnabled) return;
+    if (!await _ensureModelInstalledForIdentification()) return;
+    if (!mounted || !settings.settings.plantIdentificationEnabled) return;
+    await _runIdentification();
   }
 
   Future<void> _runIdentification() async {
@@ -224,9 +282,8 @@ class _PlantCollectionFormPageState extends State<PlantCollectionFormPage> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.errorSavingPlant(e.toString()))),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(context.l10n.errorSavingPlant(e.toString()))));
       }
     } finally {
       if (mounted) {
@@ -254,10 +311,7 @@ class _PlantCollectionFormPageState extends State<PlantCollectionFormPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(context.l10n.generalFailureMessage),
-            action: SnackBarAction(
-              label: context.l10n.retry,
-              onPressed: () => unawaited(_deletePlant()),
-            ),
+            action: SnackBarAction(label: context.l10n.retry, onPressed: () => unawaited(_deletePlant())),
           ),
         );
       }
@@ -275,11 +329,7 @@ class _PlantCollectionFormPageState extends State<PlantCollectionFormPage> {
           TextButton(
             onPressed: _saving ? null : _save,
             child: _saving
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
+                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                 : Text(context.l10n.save),
           ),
         ],
@@ -296,10 +346,7 @@ class _PlantCollectionFormPageState extends State<PlantCollectionFormPage> {
             // Name field (required)
             TextFormField(
               controller: _nameController,
-              decoration: InputDecoration(
-                labelText: context.l10n.nameRequired,
-                border: const OutlineInputBorder(),
-              ),
+              decoration: InputDecoration(labelText: context.l10n.nameRequired, border: const OutlineInputBorder()),
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
                   return context.l10n.nameIsRequired;
@@ -342,9 +389,7 @@ class _PlantCollectionFormPageState extends State<PlantCollectionFormPage> {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Text(
                   context.l10n.plantIdIdentificationErrorWithManual,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.error),
                 ),
               ),
               const SizedBox(height: 16),
@@ -354,10 +399,7 @@ class _PlantCollectionFormPageState extends State<PlantCollectionFormPage> {
             if (_photoIdentificationState != PhotoIdentificationState.resultsShown) ...[
               TextFormField(
                 controller: _speciesController,
-                decoration: InputDecoration(
-                  labelText: context.l10n.species,
-                  border: const OutlineInputBorder(),
-                ),
+                decoration: InputDecoration(labelText: context.l10n.species, border: const OutlineInputBorder()),
               ),
               const SizedBox(height: 16),
             ],
@@ -366,30 +408,16 @@ class _PlantCollectionFormPageState extends State<PlantCollectionFormPage> {
             DropdownButtonFormField<String?>(
               key: ValueKey(_roomDropdownKey),
               initialValue: _selectedRoomId,
-              decoration: InputDecoration(
-                labelText: context.l10n.room,
-                border: const OutlineInputBorder(),
-              ),
+              decoration: InputDecoration(labelText: context.l10n.room, border: const OutlineInputBorder()),
               items: [
-                const DropdownMenuItem<String?>(
-                  child: Text('No room'),
-                ),
-                ..._rooms.map(
-                  (room) => DropdownMenuItem<String?>(
-                    value: room.id,
-                    child: Text(room.name),
-                  ),
-                ),
-                const DropdownMenuItem<String?>(
-                  value: kNewRoomSentinel,
-                  child: Text('+ New Room'),
-                ),
+                const DropdownMenuItem<String?>(child: Text('No room')),
+                ..._rooms.map((room) => DropdownMenuItem<String?>(value: room.id, child: Text(room.name))),
+                const DropdownMenuItem<String?>(value: kNewRoomSentinel, child: Text('+ New Room')),
               ],
               onChanged: (value) async {
                 if (value == kNewRoomSentinel) {
-                  final newRoom = await Navigator.of(context).push<RoomEntity>(
-                    MaterialPageRoute(builder: (_) => const RoomProfilesFormPage()),
-                  );
+                  final newRoom = await Navigator.of(context)
+                      .push<RoomEntity>(MaterialPageRoute(builder: (_) => const RoomProfilesFormPage()));
                   if (newRoom != null) {
                     await _loadRooms();
                     setState(() => _selectedRoomId = newRoom.id);
@@ -407,19 +435,13 @@ class _PlantCollectionFormPageState extends State<PlantCollectionFormPage> {
             // Notes field
             TextFormField(
               controller: _notesController,
-              decoration: InputDecoration(
-                labelText: context.l10n.notes,
-                border: const OutlineInputBorder(),
-              ),
+              decoration: InputDecoration(labelText: context.l10n.notes, border: const OutlineInputBorder()),
               maxLines: 3,
             ),
             const SizedBox(height: 24),
 
             // Care status
-            Text(
-              context.l10n.careStatus,
-              style: theme.textTheme.titleMedium,
-            ),
+            Text(context.l10n.careStatus, style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
             SegmentedButton<CareStatus>(
               style: const ButtonStyle(visualDensity: VisualDensity.compact),
@@ -450,10 +472,7 @@ class _PlantCollectionFormPageState extends State<PlantCollectionFormPage> {
               OutlinedButton.icon(
                 onPressed: _deletePlant,
                 icon: Icon(Icons.delete, color: theme.colorScheme.error),
-                label: Text(
-                  context.l10n.deletePlant,
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
+                label: Text(context.l10n.deletePlant, style: TextStyle(color: theme.colorScheme.error)),
               ),
             ],
           ],
@@ -476,30 +495,14 @@ class _PlantCollectionFormPageState extends State<PlantCollectionFormPage> {
                   borderRadius: BorderRadius.circular(12),
                   child: Stack(
                     children: [
-                      if (_photoFile != null)
-                        Image.file(
-                          _photoFile!,
-                          width: 150,
-                          height: 150,
-                          fit: BoxFit.cover,
-                        ),
+                      if (_photoFile != null) Image.file(_photoFile!, width: 150, height: 150, fit: BoxFit.cover),
                       if (_photoFile == null && _existingPhotoPath != null)
-                        Image.file(
-                          File(_existingPhotoPath!),
-                          width: 150,
-                          height: 150,
-                          fit: BoxFit.cover,
-                        ),
+                        Image.file(File(_existingPhotoPath!), width: 150, height: 150, fit: BoxFit.cover),
                       if (_photoIdentificationState == PhotoIdentificationState.identifying)
                         Positioned.fill(
                           child: Container(
                             color: Colors.black.withValues(alpha: 0.4),
-                            child: const Center(
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
-                              ),
-                            ),
+                            child: const Center(child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)),
                           ),
                         ),
                     ],
@@ -512,15 +515,8 @@ class _PlantCollectionFormPageState extends State<PlantCollectionFormPage> {
                     onTap: _removePhoto,
                     child: Container(
                       padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.error,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.close,
-                        size: 16,
-                        color: theme.colorScheme.onError,
-                      ),
+                      decoration: BoxDecoration(color: theme.colorScheme.error, shape: BoxShape.circle),
+                      child: Icon(Icons.close, size: 16, color: theme.colorScheme.onError),
                     ),
                   ),
                 ),
@@ -545,16 +541,9 @@ class _PlantCollectionFormPageState extends State<PlantCollectionFormPage> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
-                      Icons.add_a_photo,
-                      size: 48,
-                      color: theme.colorScheme.primary,
-                    ),
+                    Icon(Icons.add_a_photo, size: 48, color: theme.colorScheme.primary),
                     const SizedBox(height: 8),
-                    Text(
-                      context.l10n.addPhoto,
-                      style: theme.textTheme.bodyMedium,
-                    ),
+                    Text(context.l10n.addPhoto, style: theme.textTheme.bodyMedium),
                   ],
                 ),
               ),

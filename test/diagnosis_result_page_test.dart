@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,9 +17,25 @@ import 'package:openplants/pages/symptom_logger/symptom_logger_item_entity.dart'
 import 'package:openplants/pages/symptom_logger/symptom_logger_page.dart';
 
 void main() {
+  late Directory supportDirectory;
+  const pathProviderChannel = MethodChannel('plugins.flutter.io/path_provider');
+
   setUpAll(() async {
+    supportDirectory = await Directory.systemTemp.createTemp('diagnosis_result_test_');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      pathProviderChannel,
+      (_) async => supportDirectory.path,
+    );
     SharedPreferences.setMockInitialValues({});
     await init();
+  });
+
+  tearDownAll(() async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      pathProviderChannel,
+      null,
+    );
+    await supportDirectory.delete(recursive: true);
   });
 
   final diagnosis = DiagnosisResultEntity(
@@ -56,10 +75,7 @@ void main() {
       child: MaterialApp(
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: DiagnosisResultPage(
-          entity: diagnosis,
-          linkedSymptomLoader: loader,
-        ),
+        home: DiagnosisResultPage(entity: diagnosis, linkedSymptomLoader: loader),
       ),
     );
   }

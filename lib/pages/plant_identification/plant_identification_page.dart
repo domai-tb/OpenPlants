@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -6,6 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:openplants/core/app_scope.dart';
 import 'package:openplants/l10n/l10n_x.dart';
 import 'package:openplants/pages/plant_identification/classifier/classification_result.dart';
+import 'package:openplants/pages/model_info/model_info_page.dart';
+import 'package:openplants/pages/model_info/model_info_usecases.dart';
+import 'package:openplants/pages/more/more_settings_page.dart';
 import 'package:openplants/pages/plant_identification/classifier/plant_classifier_usecases.dart';
 import 'package:openplants/pages/plant_identification/identification_state.dart';
 import 'package:openplants/pages/plant_identification/widgets/green_dot_lattice_overlay.dart';
@@ -16,9 +20,7 @@ import 'package:openplants/pages/species_library/species_detail_page.dart';
 import 'package:openplants/widgets/inline_camera_preview.dart';
 
 class PlantIdentificationPage extends StatefulWidget {
-  const PlantIdentificationPage({
-    super.key,
-  });
+  const PlantIdentificationPage({super.key});
 
   @override
   State<PlantIdentificationPage> createState() => _PlantIdentificationPageState();
@@ -37,7 +39,10 @@ class PlantIdentificationPage extends StatefulWidget {
 class _PlantIdentificationPageState extends State<PlantIdentificationPage> {
   late PlantClassifierUsecases _usecases;
   late SpeciesLibraryUsecases _speciesUsecases;
+  late ModelInfoUseCase _modelInfo;
   bool _wired = false;
+  bool _modelStatusLoaded = false;
+  bool _modelInstalled = false;
 
   IdentificationState _state = const IdentificationIdle();
 
@@ -48,7 +53,9 @@ class _PlantIdentificationPageState extends State<PlantIdentificationPage> {
     final services = AppScope.of(context).services;
     _usecases = services.plantIdentification;
     _speciesUsecases = services.speciesLibrary;
+    _modelInfo = services.modelInfo;
     _wired = true;
+    unawaited(_refreshModelStatus());
   }
 
   Future<void> _onCaptured(Uint8List imageBytes) async {
@@ -65,10 +72,7 @@ class _PlantIdentificationPageState extends State<PlantIdentificationPage> {
       final result = await _usecases.classifyImage(imageBytes);
       if (!mounted) return;
       setState(() {
-        _state = IdentificationResult(
-          imageBytes: imageBytes,
-          result: result,
-        );
+        _state = IdentificationResult(imageBytes: imageBytes, result: result);
       });
     } catch (e) {
       if (!mounted) return;
@@ -88,62 +92,119 @@ class _PlantIdentificationPageState extends State<PlantIdentificationPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final settings = AppScope.of(context).settings;
 
-    return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 20, right: 20, top: 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      context.l10n.plantIdentificationTitle,
-                      style: theme.textTheme.displayMedium,
+    return AnimatedBuilder(
+      animation: settings,
+      builder: (context, _) => Scaffold(
+        backgroundColor: theme.colorScheme.surface,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(left: 20, right: 20, top: 10),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(context.l10n.plantIdentificationTitle, style: theme.textTheme.displayMedium)),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.of(context).pop(),
+                      tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                     ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.of(context).pop(),
-                    tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                  ),
-                ],
+                  ],
+                ),
               ),
+              const SizedBox(height: 10),
+              Expanded(child: _buildContent(theme, settings.settings.plantIdentificationEnabled)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _refreshModelStatus() async {
+    try {
+      final info = await _modelInfo.getModelInfo();
+      if (!mounted) return;
+      setState(() {
+        _modelInstalled = info.isInstalled;
+        _modelStatusLoaded = true;
+      });
+    } catch (error) {
+      debugPrint('Failed to check plant model status: $error');
+      if (!mounted) return;
+      setState(() {
+        _modelInstalled = false;
+        _modelStatusLoaded = true;
+      });
+    }
+  }
+
+  Future<void> _openSettings() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MoreSettingsPage()));
+    if (mounted) await _refreshModelStatus();
+  }
+
+  Future<void> _openModelInfo() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ModelInfoPage()));
+    if (mounted) await _refreshModelStatus();
+  }
+
+  Widget _buildSetup(ThemeData theme, {required bool disabled}) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(disabled ? Icons.lock_outline : Icons.download_for_offline_outlined, size: 56),
+            const SizedBox(height: 16),
+            Text(
+              disabled ? context.l10n.plantIdDisabledTitle : context.l10n.plantIdModelMissingTitle,
+              style: theme.textTheme.titleLarge,
+              textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 10),
-            Expanded(
-              child: _buildContent(theme),
+            const SizedBox(height: 8),
+            Text(
+              disabled ? context.l10n.plantIdDisabledDescription : context.l10n.plantIdModelMissingDescription,
+              textAlign: TextAlign.center,
             ),
+            const SizedBox(height: 20),
+            if (disabled)
+              FilledButton.icon(
+                onPressed: _openSettings,
+                icon: const Icon(Icons.settings),
+                label: Text(context.l10n.plantIdOpenSettings),
+              )
+            else
+              FilledButton.icon(
+                onPressed: _openModelInfo,
+                icon: const Icon(Icons.download),
+                label: Text(context.l10n.plantIdDownloadModel),
+              ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildContent(ThemeData theme) {
+  Widget _buildContent(ThemeData theme, bool enabled) {
+    if (!enabled) return _buildSetup(theme, disabled: true);
+    if (!_modelStatusLoaded) return const Center(child: CircularProgressIndicator());
+    if (!_modelInstalled) return _buildSetup(theme, disabled: false);
+
     return switch (_state) {
-      IdentificationIdle() => InlineCameraPreview(
-          onCaptured: _onCaptured,
-        ),
-      IdentificationIdentifying(:final imageBytes) => _buildImageWithOverlay(
-          theme,
-          imageBytes,
-          showLattice: true,
-        ),
+      IdentificationIdle() => InlineCameraPreview(onCaptured: _onCaptured),
+      IdentificationIdentifying(:final imageBytes) => _buildImageWithOverlay(theme, imageBytes, showLattice: true),
       IdentificationResult(:final imageBytes, :final result) => _buildResultView(theme, imageBytes, result),
       IdentificationError(:final message) => _buildErrorView(theme, message),
     };
   }
 
-  Widget _buildImageWithOverlay(
-    ThemeData theme,
-    Uint8List imageBytes, {
-    required bool showLattice,
-  }) {
+  Widget _buildImageWithOverlay(ThemeData theme, Uint8List imageBytes, {required bool showLattice}) {
     return Column(
       children: [
         Expanded(
@@ -155,24 +216,15 @@ class _PlantIdentificationPageState extends State<PlantIdentificationPage> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.memory(
-                    imageBytes,
-                    fit: BoxFit.cover,
-                    width: double.infinity,
-                    height: double.infinity,
-                  ),
+                  Image.memory(imageBytes, fit: BoxFit.cover, width: double.infinity, height: double.infinity),
                   if (showLattice) ...[
                     Positioned.fill(
                       child: BackdropFilter(
                         filter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-                        child: Container(
-                          color: Colors.black.withValues(alpha: 0.15),
-                        ),
+                        child: Container(color: Colors.black.withValues(alpha: 0.15)),
                       ),
                     ),
-                    const Positioned.fill(
-                      child: GreenDotLatticeOverlay(isVisible: true),
-                    ),
+                    const Positioned.fill(child: GreenDotLatticeOverlay(isVisible: true)),
                   ],
                 ],
               ),
@@ -183,11 +235,7 @@ class _PlantIdentificationPageState extends State<PlantIdentificationPage> {
     );
   }
 
-  Widget _buildResultView(
-    ThemeData theme,
-    Uint8List imageBytes,
-    ClassificationResult result,
-  ) {
+  Widget _buildResultView(ThemeData theme, Uint8List imageBytes, ClassificationResult result) {
     final predictions = result.predictions;
 
     return Column(
@@ -197,12 +245,7 @@ class _PlantIdentificationPageState extends State<PlantIdentificationPage> {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: Image.memory(
-              imageBytes,
-              height: 200,
-              width: double.infinity,
-              fit: BoxFit.cover,
-            ),
+            child: Image.memory(imageBytes, height: 200, width: double.infinity, fit: BoxFit.cover),
           ),
         ),
         const SizedBox(height: 16),
@@ -211,10 +254,7 @@ class _PlantIdentificationPageState extends State<PlantIdentificationPage> {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(
             children: [
-              Text(
-                context.l10n.plantIdResults,
-                style: theme.textTheme.titleLarge,
-              ),
+              Text(context.l10n.plantIdResults, style: theme.textTheme.titleLarge),
               const Spacer(),
               TextButton.icon(
                 onPressed: _retake,
@@ -237,10 +277,7 @@ class _PlantIdentificationPageState extends State<PlantIdentificationPage> {
                   ),
                 )
               : ListView.separated(
-                  padding: const EdgeInsets.only(
-                    left: 20,
-                    right: 20,
-                  ),
+                  padding: const EdgeInsets.only(left: 20, right: 20),
                   itemCount: predictions.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
@@ -267,13 +304,7 @@ class _PlantIdentificationPageState extends State<PlantIdentificationPage> {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const SizedBox(
               height: 48,
-              child: Center(
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
+              child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
             );
           }
 
@@ -299,13 +330,7 @@ class _PlantIdentificationPageState extends State<PlantIdentificationPage> {
   }
 
   void _openSpeciesDetail(SpeciesEntity species) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => SpeciesDetailPage(
-          species: species,
-        ),
-      ),
-    );
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => SpeciesDetailPage(species: species)));
   }
 
   Widget _buildErrorView(ThemeData theme, String message) {
@@ -315,17 +340,9 @@ class _PlantIdentificationPageState extends State<PlantIdentificationPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.error_outline,
-              size: 64,
-              color: theme.colorScheme.error,
-            ),
+            Icon(Icons.error_outline, size: 64, color: theme.colorScheme.error),
             const SizedBox(height: 16),
-            Text(
-              message,
-              style: theme.textTheme.bodyLarge,
-              textAlign: TextAlign.center,
-            ),
+            Text(message, style: theme.textTheme.bodyLarge, textAlign: TextAlign.center),
             const SizedBox(height: 24),
             FilledButton.icon(
               onPressed: _retake,

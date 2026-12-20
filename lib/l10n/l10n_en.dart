@@ -102,7 +102,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingPrivacyWorksLocallyBody =>
-      'All data and processing happen on-device. No internet connection needed.';
+      'Plant data, photos, and identification stay on-device. Internet access is only needed to download the optional model.';
 
   @override
   String get onboardingPrivacyNoAccount => 'No Account Required';
@@ -119,11 +119,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Plant photos are processed on-device and never uploaded.';
 
   @override
-  String get onboardingPrivacyNoThirdParties => 'No Third Parties';
+  String get onboardingPrivacyNoThirdParties => 'No Tracking';
 
   @override
   String get onboardingPrivacyNoThirdPartiesBody =>
-      'No analytics SDKs, no ad trackers, no external services.';
+      'No analytics SDKs or ad trackers. When you choose to download the model, the app contacts the official Hugging Face repository; photos and plant data are not sent.';
 
   @override
   String get onboardingPrivacyBadgeLocal => 'Local';
@@ -1569,6 +1569,144 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get plantIdentificationTitle => 'Plant ID';
+
+  @override
+  String get modelInformationTitle => 'Model Information';
+
+  @override
+  String get modelInstalledStatus => 'Model installed';
+
+  @override
+  String get modelMissingStatus => 'Model not installed';
+
+  @override
+  String get modelSourceRevision => 'Source revision';
+
+  @override
+  String get modelPackageFingerprint => 'Package fingerprint';
+
+  @override
+  String get modelLicense => 'License';
+
+  @override
+  String get modelTechnicalDetails => 'Technical details';
+
+  @override
+  String get modelInputDimensions => 'Input dimensions';
+
+  @override
+  String get modelLabelCount => 'Species labels';
+
+  @override
+  String get modelConfidenceBehavior => 'Confidence behavior';
+
+  @override
+  String get modelConfidenceDescription =>
+      'The model returns raw logits. OpenPlants applies softmax to display confidence.';
+
+  @override
+  String get modelSource => 'Source';
+
+  @override
+  String get modelDownloadHelp =>
+      'The app downloads and validates model.onnx, model.onnx.data, labels.json, and onnx_export_info.json together. Photos and identification stay on-device.';
+
+  @override
+  String get modelDownloadProgress => 'Downloading model files';
+
+  @override
+  String get modelDownload => 'Download model';
+
+  @override
+  String get modelReplace => 'Replace model';
+
+  @override
+  String get modelRemove => 'Remove model';
+
+  @override
+  String get modelRemoveConfirmationTitle => 'Remove installed model?';
+
+  @override
+  String get modelRemoveConfirmationBody =>
+      'This removes only model files. Plant data and settings stay unchanged.';
+
+  @override
+  String get modelDownloadFailed =>
+      'Model download failed. The installed model was kept. Check your connection and try again.';
+
+  @override
+  String get modelDownloadSucceeded => 'Model installed.';
+
+  @override
+  String get modelDownloadCancelled =>
+      'Model download canceled. The installed model was kept.';
+
+  @override
+  String get modelCancelDownload => 'Cancel download';
+
+  @override
+  String get modelRemoveFailed =>
+      'Model removal failed. The installed model was kept.';
+
+  @override
+  String get modelRemoveSucceeded => 'Model removed.';
+
+  @override
+  String get plantIdentificationSetting => 'Plant identification';
+
+  @override
+  String get plantIdentificationSettingDescription =>
+      'Identify plants with the locally installed model.';
+
+  @override
+  String get plantIdDisabledTitle => 'Plant identification is off';
+
+  @override
+  String get plantIdDisabledDescription =>
+      'Enable plant identification in Settings to use this feature.';
+
+  @override
+  String get plantIdModelMissingTitle => 'Model files are needed';
+
+  @override
+  String get plantIdModelMissingDescription =>
+      'Download the optional model before using plant identification. Photos stay on-device.';
+
+  @override
+  String get plantIdOpenSettings => 'Open Settings';
+
+  @override
+  String get plantIdOpenModelInfo => 'Model Information';
+
+  @override
+  String get plantIdDownloadModel => 'Download model';
+
+  @override
+  String get addPlantModelMissingTitle =>
+      'Identification model is not installed';
+
+  @override
+  String get addPlantModelMissingDescription =>
+      'Download the optional model to identify this photo, or enter the species manually.';
+
+  @override
+  String get addPlantDownloadModel => 'Download model';
+
+  @override
+  String get addPlantEnterSpeciesManually => 'Enter species manually';
+
+  @override
+  String get onboardingModelSetupTitle => 'Optional plant identification';
+
+  @override
+  String get onboardingModelSetupBody =>
+      'Download the optional model when you choose. Photos and identification stay on-device. You can skip this and set it up later.';
+
+  @override
+  String get onboardingModelSetupDownload => 'Download model';
+
+  @override
+  String get onboardingModelSetupSkip => 'Skip model setup';
 
   @override
   String get speciesLibrarySearchHint => 'Search species...';

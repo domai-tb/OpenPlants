@@ -278,7 +278,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingPrivacyWorksLocallyBody.
   ///
   /// In en, this message translates to:
-  /// **'All data and processing happen on-device. No internet connection needed.'**
+  /// **'Plant data, photos, and identification stay on-device. Internet access is only needed to download the optional model.'**
   String get onboardingPrivacyWorksLocallyBody;
 
   /// No description provided for @onboardingPrivacyNoAccount.
@@ -308,13 +308,13 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingPrivacyNoThirdParties.
   ///
   /// In en, this message translates to:
-  /// **'No Third Parties'**
+  /// **'No Tracking'**
   String get onboardingPrivacyNoThirdParties;
 
   /// No description provided for @onboardingPrivacyNoThirdPartiesBody.
   ///
   /// In en, this message translates to:
-  /// **'No analytics SDKs, no ad trackers, no external services.'**
+  /// **'No analytics SDKs or ad trackers. When you choose to download the model, the app contacts the official Hugging Face repository; photos and plant data are not sent.'**
   String get onboardingPrivacyNoThirdPartiesBody;
 
   /// No description provided for @onboardingPrivacyBadgeLocal.
@@ -2932,6 +2932,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Plant ID'**
   String get plantIdentificationTitle;
+
+  /// No description provided for @modelInformationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Model Information'**
+  String get modelInformationTitle;
+
+  /// No description provided for @modelInstalledStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Model installed'**
+  String get modelInstalledStatus;
+
+  /// No description provided for @modelMissingStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Model not installed'**
+  String get modelMissingStatus;
+
+  /// No description provided for @modelSourceRevision.
+  ///
+  /// In en, this message translates to:
+  /// **'Source revision'**
+  String get modelSourceRevision;
+
+  /// No description provided for @modelPackageFingerprint.
+  ///
+  /// In en, this message translates to:
+  /// **'Package fingerprint'**
+  String get modelPackageFingerprint;
+
+  /// No description provided for @modelLicense.
+  ///
+  /// In en, this message translates to:
+  /// **'License'**
+  String get modelLicense;
+
+  /// No description provided for @modelTechnicalDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Technical details'**
+  String get modelTechnicalDetails;
+
+  /// No description provided for @modelInputDimensions.
+  ///
+  /// In en, this message translates to:
+  /// **'Input dimensions'**
+  String get modelInputDimensions;
+
+  /// No description provided for @modelLabelCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Species labels'**
+  String get modelLabelCount;
+
+  /// No description provided for @modelConfidenceBehavior.
+  ///
+  /// In en, this message translates to:
+  /// **'Confidence behavior'**
+  String get modelConfidenceBehavior;
+
+  /// No description provided for @modelConfidenceDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The model returns raw logits. OpenPlants applies softmax to display confidence.'**
+  String get modelConfidenceDescription;
+
+  /// No description provided for @modelSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get modelSource;
+
+  /// No description provided for @modelDownloadHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The app downloads and validates model.onnx, model.onnx.data, labels.json, and onnx_export_info.json together. Photos and identification stay on-device.'**
+  String get modelDownloadHelp;
+
+  /// No description provided for @modelDownloadProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading model files'**
+  String get modelDownloadProgress;
+
+  /// No description provided for @modelDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download model'**
+  String get modelDownload;
+
+  /// No description provided for @modelReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace model'**
+  String get modelReplace;
+
+  /// No description provided for @modelRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove model'**
+  String get modelRemove;
+
+  /// No description provided for @modelRemoveConfirmationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove installed model?'**
+  String get modelRemoveConfirmationTitle;
+
+  /// No description provided for @modelRemoveConfirmationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes only model files. Plant data and settings stay unchanged.'**
+  String get modelRemoveConfirmationBody;
+
+  /// No description provided for @modelDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Model download failed. The installed model was kept. Check your connection and try again.'**
+  String get modelDownloadFailed;
+
+  /// No description provided for @modelDownloadSucceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Model installed.'**
+  String get modelDownloadSucceeded;
+
+  /// No description provided for @modelDownloadCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Model download canceled. The installed model was kept.'**
+  String get modelDownloadCancelled;
+
+  /// No description provided for @modelCancelDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel download'**
+  String get modelCancelDownload;
+
+  /// No description provided for @modelRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Model removal failed. The installed model was kept.'**
+  String get modelRemoveFailed;
+
+  /// No description provided for @modelRemoveSucceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Model removed.'**
+  String get modelRemoveSucceeded;
+
+  /// No description provided for @plantIdentificationSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Plant identification'**
+  String get plantIdentificationSetting;
+
+  /// No description provided for @plantIdentificationSettingDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Identify plants with the locally installed model.'**
+  String get plantIdentificationSettingDescription;
+
+  /// No description provided for @plantIdDisabledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plant identification is off'**
+  String get plantIdDisabledTitle;
+
+  /// No description provided for @plantIdDisabledDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable plant identification in Settings to use this feature.'**
+  String get plantIdDisabledDescription;
+
+  /// No description provided for @plantIdModelMissingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Model files are needed'**
+  String get plantIdModelMissingTitle;
+
+  /// No description provided for @plantIdModelMissingDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the optional model before using plant identification. Photos stay on-device.'**
+  String get plantIdModelMissingDescription;
+
+  /// No description provided for @plantIdOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get plantIdOpenSettings;
+
+  /// No description provided for @plantIdOpenModelInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Model Information'**
+  String get plantIdOpenModelInfo;
+
+  /// No description provided for @plantIdDownloadModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Download model'**
+  String get plantIdDownloadModel;
+
+  /// No description provided for @addPlantModelMissingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Identification model is not installed'**
+  String get addPlantModelMissingTitle;
+
+  /// No description provided for @addPlantModelMissingDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the optional model to identify this photo, or enter the species manually.'**
+  String get addPlantModelMissingDescription;
+
+  /// No description provided for @addPlantDownloadModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Download model'**
+  String get addPlantDownloadModel;
+
+  /// No description provided for @addPlantEnterSpeciesManually.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter species manually'**
+  String get addPlantEnterSpeciesManually;
+
+  /// No description provided for @onboardingModelSetupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional plant identification'**
+  String get onboardingModelSetupTitle;
+
+  /// No description provided for @onboardingModelSetupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the optional model when you choose. Photos and identification stay on-device. You can skip this and set it up later.'**
+  String get onboardingModelSetupBody;
+
+  /// No description provided for @onboardingModelSetupDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download model'**
+  String get onboardingModelSetupDownload;
+
+  /// No description provided for @onboardingModelSetupSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip model setup'**
+  String get onboardingModelSetupSkip;
 
   /// No description provided for @speciesLibrarySearchHint.
   ///

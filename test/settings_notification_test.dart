@@ -94,6 +94,34 @@ void main() {
       );
       expect(controller.settings.notificationsEnabled, true);
     });
+
+    test('does not notify async listeners when settings persistence fails', () async {
+      final controller = await SettingsController.load(prefs: _RejectingPreferences());
+      var listenerCalled = false;
+      controller.addAsyncListener((_, _) async {
+        listenerCalled = true;
+      });
+
+      await expectLater(
+        controller.update(controller.settings.copyWith(plantIdentificationEnabled: true)),
+        throwsA(isA<StateError>()),
+      );
+      expect(listenerCalled, isFalse);
+      expect(controller.settings.plantIdentificationEnabled, isFalse);
+    });
+
+    test('async listeners observe the persisted setting', () async {
+      SharedPreferences.setMockInitialValues({});
+      final controller = await SettingsController.load();
+      var listenerObservedEnabledSetting = false;
+      controller.addAsyncListener((_, _) async {
+        listenerObservedEnabledSetting = controller.settings.plantIdentificationEnabled;
+      });
+
+      await controller.update(controller.settings.copyWith(plantIdentificationEnabled: true));
+
+      expect(listenerObservedEnabledSetting, isTrue);
+    });
   });
 }
 

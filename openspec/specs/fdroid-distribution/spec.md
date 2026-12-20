@@ -1,7 +1,7 @@
 # fdroid-distribution Specification
 
 ## Purpose
-TBD - created by archiving change add-fdroid-github-release. Update Purpose after archive.
+Defines the project's F-Droid-compatible Android release metadata, unsigned build, provenance, and submission requirements.
 
 ## Requirements
 
@@ -64,19 +64,14 @@ compatibility before submission.
 - **WHEN** a maintainer follows the project release documentation
 - **THEN** they can distinguish GitHub preflight artifacts from the independently built and signed F-Droid release
 
-### Requirement: Model archive is a separate release artifact
+### Requirement: APK builds do not require or bundle model weights
+The Android APK SHALL build without running model export and SHALL NOT contain `model.onnx` or `model.onnx.data`. The release workflow SHALL NOT generate or upload a model ZIP.
 
-The release workflow SHALL generate the ONNX model ZIP separately from the Android app build. Building the APK, including an F-Droid build, SHALL NOT require model export or bundle ONNX weights.
+#### Scenario: Clean app build without model export
+- **WHEN** a clean checkout builds the Android APK without running the model exporter
+- **THEN** the build succeeds and the APK contains neither `model.onnx` nor `model.onnx.data`
 
-#### Scenario: Tagged release produces both artifacts
-- **WHEN** a tagged release runs model export and app preflight
-- **THEN** it uploads the unsigned APK and the model ZIP as separate artifacts
-- **AND** the model ZIP records the pinned source revision and has a published checksum
-
-#### Scenario: App is built without model export
-- **WHEN** a clean source build creates the Android APK without running the model exporter
-- **THEN** the APK build succeeds without model files in Flutter assets
-
-#### Scenario: Maintainer publishes model package
-- **WHEN** a maintainer publishes a generated model package to the official Hugging Face repository
-- **THEN** its source revision and checksum are recorded with the published package
+#### Scenario: Tagged app release
+- **WHEN** the tagged release workflow builds the app
+- **THEN** it uploads the APK with its existing checksum and provenance
+- **AND** it does not generate or upload a model ZIP
