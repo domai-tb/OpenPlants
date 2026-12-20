@@ -1,0 +1,8 @@
+New features
+- Smaller app download: get the optional plant identification model when needed; track or cancel downloads, replace or remove it. Identification stays on-device.
+- Mark plants dead or revive them; keep photos and history while care tasks and reminders pause.
+
+Fixes
+- Only watering reminders are enabled by default.
+- Updated Android launcher icon with a solid background, adaptive artwork, and themed monochrome support.
+- Improved local storage and photo handling.

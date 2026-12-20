@@ -1,0 +1,8 @@
+Neue Funktionen
+- Kleinerer App-Download: Bestimmungsmodell laden, Fortschritt verfolgen, abbrechen, ersetzen oder entfernen. Bestimmung läuft auf dem Gerät.
+- Pflanzen als tot markieren oder wiederbeleben; Fotos und Verlauf bleiben, Pflege und Erinnerungen pausieren.
+
+Fehlerbehebungen
+- Standardmäßig nur Gießerinnerungen aktiviert.
+- Android-Startsymbol mit festem Hintergrund, adaptivem Design und monochromer Themenvariante aktualisiert.
+- Lokale Speicherung und Bildverarbeitung verbessert.
