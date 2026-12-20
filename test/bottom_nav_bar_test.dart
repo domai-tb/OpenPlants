@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openplants/core/constants.dart';
 import 'package:openplants/l10n/l10n.dart';
 import 'package:openplants/pages/home/page_navigator.dart';
 import 'package:openplants/pages/home/widgets/bottom_nav_bar.dart';
@@ -9,15 +10,26 @@ import 'package:openplants/pages/home/widgets/bottom_nav_bar_item.dart';
 Widget buildNavBar({
   required PageItem currentPage,
   void Function(PageItem)? onSelectedPage,
+  double bottomInset = 0,
 }) {
   return MaterialApp(
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(
+        padding: EdgeInsets.only(bottom: bottomInset),
+        viewPadding: EdgeInsets.only(bottom: bottomInset),
+      ),
+      child: child!,
+    ),
     home: Scaffold(
-      body: BottomNavBar(
-        currentPage: currentPage,
-        pages: orderedPageItems(),
-        onSelectedPage: onSelectedPage ?? (_) {},
+      body: Align(
+        alignment: Alignment.bottomCenter,
+        child: BottomNavBar(
+          currentPage: currentPage,
+          pages: orderedPageItems(),
+          onSelectedPage: onSelectedPage ?? (_) {},
+        ),
       ),
     ),
   );
@@ -31,6 +43,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(BottomNavBarItem), findsNWidgets(3));
+  });
+
+  testWidgets('BottomNavBar keeps its content height above a three-button system navigation inset', (tester) async {
+    const bottomInset = 48.0;
+    await tester.pumpWidget(buildNavBar(currentPage: PageItem.dashboard, bottomInset: bottomInset));
+    await tester.pumpAndSettle();
+
+    final navBar = find.byType(BottomNavBar);
+    final container = find.descendant(of: navBar, matching: find.byType(Container)).first;
+
+    expect(tester.getSize(navBar).height, bottomNavBarHeight + bottomInset);
+    expect(tester.getSize(container).height, bottomNavBarHeight);
+    expect(tester.getBottomLeft(container).dy, tester.getBottomLeft(navBar).dy - bottomInset);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('BottomNavBar shows correct localized labels', (tester) async {
