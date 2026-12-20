@@ -1,53 +1,96 @@
-import 'dart:convert';
+// Keep public named arguments and private dependency fields unchanged.
+// ignore_for_file: prefer_initializing_formals
+import 'dart:io';
 
-import 'package:flutter/services.dart';
-import 'package:openplants/pages/model_info/model_info_item_entity.dart' show ModelInfoItem;
+import 'package:openplants/pages/plant_identification/classifier/plant_classifier.dart';
+import 'package:openplants/pages/plant_identification/classifier/plant_model_downloader.dart';
+import 'package:openplants/pages/plant_identification/classifier/plant_model_store.dart';
+import 'package:openplants/pages/plant_identification/classifier/plant_model_validator.dart';
 
-/// Loads bundled model metadata JSON asset lazily with in-memory caching.
+/// Loads metadata for the active user-installed model package.
 class ModelInfoDatasource {
-  final AssetBundle _bundle;
+  ModelInfoDatasource({
+    required PlantModelStore store,
+    required PlantClassifier classifier,
+    PlantModelDownloader? downloader,
+    PlantModelValidator? validator,
+  }) : _store = store,
+       _classifier = classifier,
+       _downloader = downloader ?? PlantModelDownloader(),
+       _validator = validator ?? PlantModelValidator();
 
-  /// Defaults to [rootBundle], injectable for testing.
-  ModelInfoDatasource({AssetBundle? bundle}) : _bundle = bundle ?? rootBundle;
+  static const repositoryUrl = 'https://huggingface.co/domai-tb/OpenPlants-Identification-ViT-Base-Patch16-224-ONNX';
+  static const _modelName = 'OpenPlants Identification ViT Base Patch16 224 ONNX';
+  static const _license = 'apache-2.0';
 
-  Map<String, dynamic>? _cachedMeta;
+  final PlantModelStore _store;
+  final PlantClassifier _classifier;
+  final PlantModelDownloader _downloader;
+  final PlantModelValidator _validator;
 
-  /// Returns the parsed model metadata from the bundled JSON asset.
-  ///
-  /// Loads `onnx_export_info.json` and maps its fields to the
-  /// [ModelInfoItem] format expected by the UI.
   Future<Map<String, dynamic>> loadModelMeta() async {
-    if (_cachedMeta != null) return _cachedMeta!;
+    final installation = await _store.activeInstallation();
+    if (installation == null) {
+      return {
+        'name': _modelName,
+        'version': 'Not installed',
+        'license': _license,
+        'inputSize': '224x224',
+        'labelCount': 14829,
+        'confidenceDescription': 'Raw logits; OpenPlants applies softmax to display confidence.',
+        'url': repositoryUrl,
+        'isInstalled': false,
+        'sourceRevision': null,
+        'fingerprint': null,
+      };
+    }
 
-    final jsonString = await _bundle.loadString(
-      'assets/ml/plant-identification/onnx_export_info.json',
-    );
-    final raw = json.decode(jsonString) as Map<String, dynamic>;
+    final metadata = (await PlantModelValidator.readJsonFile(
+      File('${installation.directory.path}/onnx_export_info.json'),
+      maxBytes: PlantModelValidator.maxMetadataBytes,
+    )) as Map<String, dynamic>;
+    final revisionValue = metadata['source_revision'];
+    final sourceRevision = revisionValue is String && revisionValue.trim().isNotEmpty ? revisionValue : null;
+    final semantics = metadata['output_semantics'];
 
-    _cachedMeta = {
-      'name': raw['source_model'] as String? ?? 'Unknown Model',
-      'version': 'opset ${raw['opset'] ?? 'unknown'}',
-      'license': 'See model source',
-      'inputSize': _formatInputSize(raw['input_shape']),
-      'labelCount': _extractLabelCount(raw['output_shape']),
-      'confidenceDescription': raw['output_semantics'] as String? ?? '',
-      'url': 'https://huggingface.co/${raw['source_model'] ?? ''}',
+    return {
+      'name': _modelName,
+      'version': sourceRevision ?? installation.fingerprint,
+      'license': _license,
+      'inputSize': _formatInputSize(metadata['input_shape']),
+      'labelCount': _extractLabelCount(metadata['output_shape']),
+      'confidenceDescription': semantics is String && semantics.contains('raw logits')
+          ? 'Raw logits; OpenPlants applies softmax to display confidence.'
+          : semantics as String? ?? '',
+      'url': repositoryUrl,
+      'isInstalled': true,
+      'sourceRevision': sourceRevision,
+      'fingerprint': installation.fingerprint,
     };
-
-    return _cachedMeta!;
   }
 
+  Future<PlantModelInstallation> downloadModel({
+    required PlantModelDownloadCancellation cancellation,
+    required void Function(PlantModelDownloadProgress) onProgress,
+  }) {
+    return _classifier.changeModel(
+      () => _store.downloadAndInstall(
+        download: (directory) => _downloader.downloadTo(directory, cancellation: cancellation, onProgress: onProgress),
+        validate: _validator.validate,
+        checkCancelled: cancellation.throwIfCancelled,
+      ),
+    );
+  }
+
+  Future<void> removeModel() => _classifier.changeModel(_store.remove);
+
   String _formatInputSize(dynamic shape) {
-    if (shape is List && shape.length >= 4) {
-      return '${shape[2]}x${shape[3]}';
-    }
+    if (shape is List && shape.length >= 4) return '${shape[2]}x${shape[3]}';
     return 'unknown';
   }
 
   int _extractLabelCount(dynamic shape) {
-    if (shape is List && shape.length >= 2) {
-      return shape[1] as int;
-    }
+    if (shape is List && shape.length >= 2 && shape[1] is int) return shape[1] as int;
     return 0;
   }
 }

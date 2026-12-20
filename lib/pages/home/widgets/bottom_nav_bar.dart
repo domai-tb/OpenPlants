@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:openplants/core/constants.dart';
 import 'package:openplants/pages/home/page_navigator.dart';

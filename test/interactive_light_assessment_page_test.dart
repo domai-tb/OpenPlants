@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:camera/camera.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -9,6 +9,7 @@ import 'package:openplants/core/app_scope.dart';
 import 'package:openplants/core/app_services.dart';
 import 'package:openplants/core/settings.dart';
 import 'package:openplants/l10n/l10n.dart';
+import 'package:openplants/l10n/l10n_x.dart';
 import 'package:openplants/pages/light_assessment/brightness_mapper.dart';
 import 'package:openplants/pages/light_assessment/interactive_light_assessment_page.dart';
 import 'package:openplants/pages/light_assessment/camera_estimation_service.dart';
@@ -196,7 +197,7 @@ void main() {
     usecases = LightAssessmentUseCases(
       repository: repository,
       getLatestPhoto: (_) async => null,
-      addPhoto: (_, __) async => PlantPhoto(
+      addPhoto: (_, _) async => PlantPhoto(
         id: 'test-photo',
         date: DateTime.now(),
         filePath: '/tmp/test.jpg',
@@ -223,7 +224,7 @@ void main() {
   }) {
     return MaterialApp(
       locale: locale,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: AppScope(
         settings: _TestSettingsController(),

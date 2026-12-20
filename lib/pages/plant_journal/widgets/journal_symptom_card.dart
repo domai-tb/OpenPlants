@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:openplants/l10n/l10n_x.dart';
 import 'package:openplants/pages/diagnosis/diagnosis_item_entity.dart';

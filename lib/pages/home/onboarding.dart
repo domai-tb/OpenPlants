@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:openplants/core/app_scope.dart';
 import 'package:openplants/l10n/l10n_x.dart';
+import 'package:openplants/pages/model_info/model_info_page.dart';
 import 'package:openplants/widgets/app_segmented_triple_control.dart';
 
 class OnboardingPage extends StatefulWidget {
@@ -19,6 +20,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
   // 0 = system, 1 = light, 2 = dark
   int _selectedTheme = 0;
   bool _useSystemTextScaling = false;
+
+  Future<void> _openModelInfo() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ModelInfoPage()));
+  }
 
   Future<void> _applySettings() async {
     final settingsController = AppScope.of(context).settings;
@@ -84,8 +89,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
       _selectedTheme = settings.useSystemDarkmode
           ? 0
           : settings.useDarkmode
-              ? 2
-              : 1;
+          ? 2
+          : 1;
       _useSystemTextScaling = settings.useSystemTextScaling;
       _hydrated = true;
     }
@@ -109,20 +114,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              context.l10n.appTitle,
-                              style: theme.textTheme.displayMedium,
-                            ),
+                            Text(context.l10n.appTitle, style: theme.textTheme.displayMedium),
                             const SizedBox(height: 10),
-                            Text(
-                              context.l10n.onboardingIntroBody,
-                              style: theme.textTheme.bodyMedium,
-                            ),
+                            Text(context.l10n.onboardingIntroBody, style: theme.textTheme.bodyMedium),
                             const SizedBox(height: 30),
-                            Text(
-                              context.l10n.onboardingIntroHint,
-                              style: theme.textTheme.labelSmall,
-                            ),
+                            Text(context.l10n.onboardingIntroHint, style: theme.textTheme.labelSmall),
                             const SizedBox(height: 24),
                             const _PrivacySummaryBadges(),
                           ],
@@ -137,15 +133,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                context.l10n.onboardingPreferencesTitle,
-                                style: theme.textTheme.displayMedium,
-                              ),
+                              Text(context.l10n.onboardingPreferencesTitle, style: theme.textTheme.displayMedium),
                               const SizedBox(height: 20),
-                              Text(
-                                context.l10n.themeLabel,
-                                style: theme.textTheme.headlineSmall,
-                              ),
+                              Text(context.l10n.themeLabel, style: theme.textTheme.headlineSmall),
                               const SizedBox(height: 10),
                               AppSegmentedTripleControl(
                                 leftTitle: context.l10n.themeSystem,
@@ -158,10 +148,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                 },
                               ),
                               const SizedBox(height: 24),
-                              Text(
-                                context.l10n.accessibilityLabel,
-                                style: theme.textTheme.headlineSmall,
-                              ),
+                              Text(context.l10n.accessibilityLabel, style: theme.textTheme.headlineSmall),
                               const SizedBox(height: 10),
                               SwitchListTile.adaptive(
                                 contentPadding: EdgeInsets.zero,
@@ -172,6 +159,27 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                   await _applyPreviewSettings();
                                 },
                               ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      // Page 3: Optional plant identification setup
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(30, 60, 30, 30),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(context.l10n.onboardingModelSetupTitle, style: theme.textTheme.displayMedium),
+                              const SizedBox(height: 16),
+                              Text(context.l10n.onboardingModelSetupBody, style: theme.textTheme.bodyMedium),
+                              const SizedBox(height: 24),
+                              FilledButton.icon(
+                                onPressed: _openModelInfo,
+                                icon: const Icon(Icons.download),
+                                label: Text(context.l10n.onboardingModelSetupDownload),
+                              ),
+                              TextButton(onPressed: _applySettings, child: Text(context.l10n.onboardingModelSetupSkip)),
                             ],
                           ),
                         ),
@@ -187,15 +195,15 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         onPressed: _pageIndex == 0
                             ? null
                             : () => _pageController.previousPage(
-                                  duration: const Duration(milliseconds: 200),
-                                  curve: Curves.easeOut,
-                                ),
+                                duration: const Duration(milliseconds: 200),
+                                curve: Curves.easeOut,
+                              ),
                         child: Text(context.l10n.back),
                       ),
                       const Spacer(),
                       FilledButton(
                         onPressed: () async {
-                          if (_pageIndex < 2) {
+                          if (_pageIndex < 3) {
                             await _pageController.nextPage(
                               duration: const Duration(milliseconds: 200),
                               curve: Curves.easeOut,
@@ -204,9 +212,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           }
                           await _applySettings();
                         },
-                        child: Text(
-                          _pageIndex == 2 ? context.l10n.finish : context.l10n.next,
-                        ),
+                        child: Text(_pageIndex == 3 ? context.l10n.finish : context.l10n.next),
                       ),
                     ],
                   ),
@@ -233,10 +239,7 @@ class _PrivacyPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              context.l10n.onboardingPrivacyTitle,
-              style: theme.textTheme.displayMedium,
-            ),
+            Text(context.l10n.onboardingPrivacyTitle, style: theme.textTheme.displayMedium),
             const SizedBox(height: 24),
             _PrivacyPromiseRow(
               icon: Icons.phonelink_off_outlined,
@@ -273,11 +276,7 @@ class _PrivacyPromiseRow extends StatelessWidget {
   final String heading;
   final String body;
 
-  const _PrivacyPromiseRow({
-    required this.icon,
-    required this.heading,
-    required this.body,
-  });
+  const _PrivacyPromiseRow({required this.icon, required this.heading, required this.body});
 
   @override
   Widget build(BuildContext context) {
@@ -294,12 +293,7 @@ class _PrivacyPromiseRow extends StatelessWidget {
             children: [
               Text(heading, style: theme.textTheme.titleSmall),
               const SizedBox(height: 2),
-              Text(
-                body,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
+              Text(body, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             ],
           ),
         ),
@@ -314,9 +308,7 @@ class _PrivacySummaryBadges extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final badgeStyle = theme.textTheme.labelSmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
+    final badgeStyle = theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
 
     final badges = [
       (Icons.phonelink_off_outlined, context.l10n.onboardingPrivacyBadgeLocal),

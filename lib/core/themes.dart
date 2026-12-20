@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// App theme definitions (no custom fonts, Material 3).
 class AppTheme {

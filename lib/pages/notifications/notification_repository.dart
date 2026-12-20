@@ -5,7 +5,7 @@ import 'package:openplants/pages/notifications/notification_entity.dart';
 class NotificationRepository {
   final NotificationDataSource _datasource;
 
-  NotificationRepository({required NotificationDataSource datasource}) : _datasource = datasource;
+  NotificationRepository({required this._datasource});
 
   Future<List<ScheduledNotification>> loadNotifications() => _datasource.loadNotifications();
 

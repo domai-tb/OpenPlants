@@ -68,6 +68,7 @@ class PlantEntity {
   final DateTime? lastFertilizedAt;
   final LightLevel? lightLevel;
   final List<PlantPhoto> photos;
+  final DateTime? deadAt;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -85,6 +86,7 @@ class PlantEntity {
     this.lastWateredAt,
     this.lastFertilizedAt,
     this.photos = const [],
+    this.deadAt,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -112,6 +114,8 @@ class PlantEntity {
     return careStatus;
   }
 
+  bool get isDead => deadAt != null;
+
   /// Create a copy with optional field overrides.
   PlantEntity copyWith({
     String? id,
@@ -136,6 +140,8 @@ class PlantEntity {
     DateTime? lastFertilizedAt,
     bool clearLastFertilized = false,
     List<PlantPhoto>? photos,
+    DateTime? deadAt,
+    bool clearDeadAt = false,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -153,6 +159,7 @@ class PlantEntity {
       lastWateredAt: clearLastWatered ? null : (lastWateredAt ?? this.lastWateredAt),
       lastFertilizedAt: clearLastFertilized ? null : (lastFertilizedAt ?? this.lastFertilizedAt),
       photos: photos ?? this.photos,
+      deadAt: clearDeadAt ? null : (deadAt ?? this.deadAt),
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -174,6 +181,7 @@ class PlantEntity {
       'lastWateredAt': lastWateredAt?.toIso8601String(),
       'lastFertilizedAt': lastFertilizedAt?.toIso8601String(),
       'photos': PlantPhoto.listToJson(photos),
+      'deadAt': deadAt?.toIso8601String(),
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
     };
@@ -195,6 +203,7 @@ class PlantEntity {
       lastWateredAt: json['lastWateredAt'] != null ? DateTime.parse(json['lastWateredAt'] as String) : null,
       lastFertilizedAt: json['lastFertilizedAt'] != null ? DateTime.parse(json['lastFertilizedAt'] as String) : null,
       photos: json['photos'] != null ? PlantPhoto.listFromJson(json['photos'] as List<dynamic>) : const [],
+      deadAt: json['deadAt'] != null ? DateTime.parse(json['deadAt'] as String) : null,
       createdAt: DateTime.parse(json['createdAt'] as String),
       updatedAt: DateTime.parse(json['updatedAt'] as String),
     );

@@ -51,6 +51,13 @@ typedef RecordMigrator = Map<String, dynamic>? Function(
 // Codec
 // ---------------------------------------------------------------------------
 
+/// Per-SharedPreferences decode caches, shared by every codec for a key.
+///
+/// Keyed by the preferences instance so separate app data sets (and tests)
+/// never share cached collections.
+final Expando<Map<String, List<Object?>>> _collectionCaches =
+    Expando<Map<String, List<Object?>>>('LocalCollectionCodec caches');
+
 /// A reusable, typed decoder for SharedPreferences-backed JSON collections.
 ///
 /// Distinguishes missing keys (valid empty state) from corruption, validates
@@ -68,19 +75,24 @@ class LocalCollectionCodec<T> {
   /// Whether the most recent [load] call returned a failure.
   bool _blocked = false;
 
+  List<Object?>? get _cached => _collectionCaches[_prefs]?[_key];
+
+  set _cached(List<Object?>? items) {
+    if (items == null) {
+      _collectionCaches[_prefs]?.remove(_key);
+    } else {
+      (_collectionCaches[_prefs] ??= <String, List<Object?>>{})[_key] = items;
+    }
+  }
+
   LocalCollectionCodec({
-    required SharedPreferences prefs,
-    required String key,
-    required T Function(Map<String, dynamic>) fromJson,
-    required Map<String, dynamic> Function(T) toJson,
-    RecordMigrator? migrator,
-    Object Function(T)? keyExtractor,
-  })  : _prefs = prefs,
-        _key = key,
-        _fromJson = fromJson,
-        _toJson = toJson,
-        _migrator = migrator,
-        _keyExtractor = keyExtractor;
+    required this._prefs,
+    required this._key,
+    required this._fromJson,
+    required this._toJson,
+    this._migrator,
+    this._keyExtractor,
+  });
 
   /// Whether mutations are currently blocked due to a prior decode failure.
   bool get isBlocked => _blocked;
@@ -90,12 +102,19 @@ class LocalCollectionCodec<T> {
   /// Returns [DecodedCollection] indicating success, absence, or a classified
   /// failure. On failure the raw SharedPreferences value is left untouched.
   Future<DecodedCollection<T>> load() async {
+    final cached = _cached;
+    if (cached != null) {
+      _blocked = false;
+      return DecodedCollection._success(cached.cast<T>().toList());
+    }
+
     final raw = _prefs.getString(_key);
 
     // Missing key → valid empty collection.
     if (raw == null || raw.trim().isEmpty) {
       _blocked = false;
-      return DecodedCollection._success([]);
+      _cached = <Object?>[];
+      return DecodedCollection._success(<T>[]);
     }
 
     // Attempt to decode the JSON.
@@ -104,6 +123,7 @@ class LocalCollectionCodec<T> {
       decoded = jsonDecode(raw);
     } catch (_) {
       _blocked = true;
+      _cached = null;
       return DecodedCollection._failure(
         CollectionDecodeFailure(collection: _key),
       );
@@ -112,6 +132,7 @@ class LocalCollectionCodec<T> {
     // Validate top-level shape (must be a List).
     if (decoded is! List<dynamic>) {
       _blocked = true;
+      _cached = null;
       return DecodedCollection._failure(
         CollectionShapeFailure(collection: _key),
       );
@@ -125,6 +146,7 @@ class LocalCollectionCodec<T> {
       // Must be a JSON map.
       if (rawRecord is! Map<String, dynamic>) {
         _blocked = true;
+        _cached = null;
         return DecodedCollection._failure(
           RecordDecodeFailure(collection: _key, failingIndex: i),
         );
@@ -144,6 +166,7 @@ class LocalCollectionCodec<T> {
         items.add(_fromJson(record));
       } catch (_) {
         _blocked = true;
+        _cached = null;
         return DecodedCollection._failure(
           RecordDecodeFailure(collection: _key, failingIndex: i),
         );
@@ -151,7 +174,8 @@ class LocalCollectionCodec<T> {
     }
 
     _blocked = false;
-    return DecodedCollection._success(items);
+    _cached = List<Object?>.of(items);
+    return DecodedCollection._success(List<T>.of(items));
   }
 
   /// Replaces the entire collection.
@@ -163,6 +187,7 @@ class LocalCollectionCodec<T> {
     final json = items.map(_toJson).toList();
     final saved = await _prefs.setString(_key, jsonEncode(json));
     if (!saved) throw StateError('Failed to persist "$_key" to SharedPreferences.');
+    _cached = List<Object?>.of(items);
   }
 
   /// Appends an item to the collection.

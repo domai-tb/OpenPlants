@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:openplants/pages/plant_collection/plant_collection_item_entity.dart';
 

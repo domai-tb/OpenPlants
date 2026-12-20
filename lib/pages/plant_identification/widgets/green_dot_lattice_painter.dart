@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// CustomPainter that draws a grid of green dots with staggered pulse animation.
 ///

@@ -1,4 +1,5 @@
 import 'package:get_it/get_it.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'package:openplants/core/app_services.dart';
 import 'package:openplants/core/date_formatter.dart';
@@ -12,9 +13,12 @@ import 'package:openplants/pages/care_schedule/care_schedule_datasource.dart';
 import 'package:openplants/pages/care_schedule/care_schedule_repository.dart';
 import 'package:openplants/pages/care_schedule/care_schedule_usecases.dart';
 import 'package:openplants/pages/care_schedule/custom_care_rule_usecases.dart';
+import 'package:openplants/pages/plant_identification/classifier/labels_loader.dart';
+import 'package:openplants/pages/plant_identification/classifier/plant_classifier.dart';
 import 'package:openplants/pages/plant_identification/classifier/plant_classifier_datasource.dart';
 import 'package:openplants/pages/plant_identification/classifier/plant_classifier_repository.dart';
 import 'package:openplants/pages/plant_identification/classifier/plant_classifier_usecases.dart';
+import 'package:openplants/pages/plant_identification/classifier/plant_model_store.dart';
 import 'package:openplants/pages/more/more_datasource.dart';
 import 'package:openplants/pages/more/more_repository.dart';
 import 'package:openplants/pages/more/more_usecases.dart';
@@ -71,52 +75,47 @@ final sl = GetIt.instance;
 Future<void> init() async {
   // Core
   sl.registerSingleton<SettingsController>(await SettingsController.load());
+  sl.registerSingleton<PlantModelStore>(PlantModelStore(supportDirectory: await getApplicationSupportDirectory()));
+  await sl<PlantModelStore>().recover();
 
   // Locale Service
-  sl.registerLazySingleton<LocaleService>(
-    () => LocaleService(sl<SettingsController>()),
-  );
+  sl.registerLazySingleton<LocaleService>(() => LocaleService(sl<SettingsController>()));
 
   // Unit Preferences
-  sl.registerLazySingleton<TemperatureFormatter>(
-    () => TemperatureFormatter(sl<SettingsController>()),
-  );
+  sl.registerLazySingleton<TemperatureFormatter>(() => TemperatureFormatter(sl<SettingsController>()));
 
   // Date Formatter
-  sl.registerLazySingleton<DateFormatter>(
-    () => DateFormatter(sl<LocaleService>()),
-  );
+  sl.registerLazySingleton<DateFormatter>(() => DateFormatter(sl<LocaleService>()));
 
   // Plant Classifier
+  sl.registerLazySingleton<LabelsLoader>(() => LabelsLoader(store: sl<PlantModelStore>()));
+  sl.registerLazySingleton<PlantClassifier>(
+    () => PlantClassifier(
+      store: sl<PlantModelStore>(),
+      settings: sl<SettingsController>(),
+      labelsLoader: sl<LabelsLoader>(),
+    ),
+  );
   sl.registerLazySingleton<PlantClassifierDatasource>(
-    PlantClassifierDatasource.new,
+    () => PlantClassifierDatasource(
+      store: sl<PlantModelStore>(),
+      settings: sl<SettingsController>(),
+      classifier: sl<PlantClassifier>(),
+      labelsLoader: sl<LabelsLoader>(),
+    ),
   );
-  sl.registerLazySingleton<PlantClassifierRepository>(
-    () => PlantClassifierRepository(dataSource: sl()),
-  );
-  sl.registerLazySingleton<PlantClassifierUsecases>(
-    () => PlantClassifierUsecases(repository: sl()),
-  );
+  sl.registerLazySingleton<PlantClassifierRepository>(() => PlantClassifierRepository(dataSource: sl()));
+  sl.registerLazySingleton<PlantClassifierUsecases>(() => PlantClassifierUsecases(repository: sl()));
 
   // More
   sl.registerLazySingleton<MoreDataSource>(MoreDataSource.new);
-  sl.registerLazySingleton<MoreRepository>(
-    () => MoreRepository(dataSource: sl()),
-  );
-  sl.registerLazySingleton<MoreUsecases>(
-    () => MoreUsecases(repository: sl()),
-  );
+  sl.registerLazySingleton<MoreRepository>(() => MoreRepository(dataSource: sl()));
+  sl.registerLazySingleton<MoreUsecases>(() => MoreUsecases(repository: sl()));
 
   // Plant Collection
-  sl.registerLazySingleton<PlantCollectionDataSource>(
-    PlantCollectionDataSource.new,
-  );
+  sl.registerLazySingleton<PlantCollectionDataSource>(PlantCollectionDataSource.new);
   sl.registerLazySingleton<PlantCollectionRepository>(
-    () => PlantCollectionRepository(
-      dataSource: sl(),
-      speciesLibrary: sl(),
-      careSchedule: sl(),
-    ),
+    () => PlantCollectionRepository(dataSource: sl(), speciesLibrary: sl(), careSchedule: sl()),
   );
   sl.registerLazySingleton<PlantCollectionUsecases>(
     () => PlantCollectionUsecases(
@@ -126,48 +125,25 @@ Future<void> init() async {
   );
 
   // Plant Photo Timeline
-  sl.registerLazySingleton<PlantPhotoTimelineDataSource>(
-    PlantPhotoTimelineDataSource.new,
-  );
+  sl.registerLazySingleton<PlantPhotoTimelineDataSource>(PlantPhotoTimelineDataSource.new);
   sl.registerLazySingleton<PlantPhotoTimelineRepository>(
-    () => PlantPhotoTimelineRepository(
-      dataSource: sl(),
-      plantCollection: sl(),
-    ),
+    () => PlantPhotoTimelineRepository(dataSource: sl(), plantCollection: sl()),
   );
-  sl.registerLazySingleton<PlantPhotoTimelineUseCases>(
-    () => PlantPhotoTimelineUseCases(repository: sl()),
-  );
+  sl.registerLazySingleton<PlantPhotoTimelineUseCases>(() => PlantPhotoTimelineUseCases(repository: sl()));
 
   // Species Library
-  sl.registerLazySingleton<SpeciesLibraryDatasource>(
-    SpeciesLibraryDatasource.new,
-  );
-  sl.registerLazySingleton<SpeciesLibraryRepository>(
-    () => SpeciesLibraryRepository(datasource: sl()),
-  );
-  sl.registerLazySingleton<SpeciesLibraryUsecases>(
-    () => SpeciesLibraryUsecases(repository: sl()),
-  );
+  sl.registerLazySingleton<SpeciesLibraryDatasource>(SpeciesLibraryDatasource.new);
+  sl.registerLazySingleton<SpeciesLibraryRepository>(() => SpeciesLibraryRepository(datasource: sl()));
+  sl.registerLazySingleton<SpeciesLibraryUsecases>(() => SpeciesLibraryUsecases(repository: sl()));
 
   // Today Dashboard
-  sl.registerLazySingleton<TodayDashboardDataSource>(
-    () => TodayDashboardDataSource(plantCollection: sl()),
-  );
-  sl.registerLazySingleton<TodayDashboardRepository>(
-    () => TodayDashboardRepository(dataSource: sl()),
-  );
-  sl.registerLazySingleton<TodayDashboardUsecases>(
-    () => TodayDashboardUsecases(repository: sl()),
-  );
+  sl.registerLazySingleton<TodayDashboardDataSource>(() => TodayDashboardDataSource(plantCollection: sl()));
+  sl.registerLazySingleton<TodayDashboardRepository>(() => TodayDashboardRepository(dataSource: sl()));
+  sl.registerLazySingleton<TodayDashboardUsecases>(() => TodayDashboardUsecases(repository: sl()));
 
   // Care Schedule
-  sl.registerLazySingleton<CareScheduleDataSource>(
-    CareScheduleDataSource.new,
-  );
-  sl.registerLazySingleton<CareScheduleRepository>(
-    () => CareScheduleRepository(dataSource: sl()),
-  );
+  sl.registerLazySingleton<CareScheduleDataSource>(CareScheduleDataSource.new);
+  sl.registerLazySingleton<CareScheduleRepository>(() => CareScheduleRepository(dataSource: sl()));
   sl.registerLazySingleton<CareScheduleUsecases>(
     () => CareScheduleUsecases(
       repository: sl(),
@@ -186,61 +162,34 @@ Future<void> init() async {
   );
 
   // Symptom Logger
-  sl.registerLazySingleton<SymptomLoggerDataSource>(
-    SymptomLoggerDataSource.new,
-  );
-  sl.registerLazySingleton<SymptomLoggerRepository>(
-    () => SymptomLoggerRepository(dataSource: sl()),
-  );
+  sl.registerLazySingleton<SymptomLoggerDataSource>(SymptomLoggerDataSource.new);
+  sl.registerLazySingleton<SymptomLoggerRepository>(() => SymptomLoggerRepository(dataSource: sl()));
   sl.registerLazySingleton<SymptomLoggerUseCases>(
-    () => SymptomLoggerUseCases(
-      repository: sl(),
-      plantCollection: sl(),
-      autoDiagnosis: sl(),
-    ),
+    () => SymptomLoggerUseCases(repository: sl(), plantCollection: sl(), autoDiagnosis: sl()),
   );
 
   // Plant Journal
   sl.registerLazySingleton<PlantJournalDataSource>(
-    () => PlantJournalDataSource(
-      symptomLoggerDataSource: sl(),
-      diagnosisDataSource: sl(),
-    ),
+    () => PlantJournalDataSource(symptomLoggerDataSource: sl(), diagnosisDataSource: sl()),
   );
-  sl.registerLazySingleton<PlantJournalRepository>(
-    () => PlantJournalRepository(dataSource: sl()),
-  );
-  sl.registerLazySingleton<PlantJournalUseCases>(
-    () => PlantJournalUseCases(repository: sl()),
-  );
+  sl.registerLazySingleton<PlantJournalRepository>(() => PlantJournalRepository(dataSource: sl()));
+  sl.registerLazySingleton<PlantJournalUseCases>(() => PlantJournalUseCases(repository: sl()));
 
   // Room Profiles
-  sl.registerLazySingleton<RoomProfilesDatasource>(
-    RoomProfilesDatasource.new,
-  );
-  sl.registerLazySingleton<RoomProfilesRepository>(
-    () => RoomProfilesRepository(dataSource: sl()),
-  );
-  sl.registerLazySingleton<RoomProfilesUsecases>(
-    () => RoomProfilesUsecases(repository: sl()),
-  );
+  sl.registerLazySingleton<RoomProfilesDatasource>(RoomProfilesDatasource.new);
+  sl.registerLazySingleton<RoomProfilesRepository>(() => RoomProfilesRepository(dataSource: sl()));
+  sl.registerLazySingleton<RoomProfilesUsecases>(() => RoomProfilesUsecases(repository: sl()));
 
   // Model Info
-  sl.registerLazySingleton<ModelInfoDatasource>(ModelInfoDatasource.new);
-  sl.registerLazySingleton<ModelInfoRepository>(
-    () => ModelInfoRepository(datasource: sl()),
+  sl.registerLazySingleton<ModelInfoDatasource>(
+    () => ModelInfoDatasource(store: sl<PlantModelStore>(), classifier: sl<PlantClassifier>()),
   );
-  sl.registerLazySingleton<ModelInfoUseCase>(
-    () => ModelInfoUseCase(repository: sl()),
-  );
+  sl.registerLazySingleton<ModelInfoRepository>(() => ModelInfoRepository(datasource: sl()));
+  sl.registerLazySingleton<ModelInfoUseCase>(() => ModelInfoUseCase(repository: sl()));
 
   // Light Assessment
-  sl.registerLazySingleton<LightAssessmentDataSource>(
-    () => LightAssessmentDataSource(plantDataSource: sl()),
-  );
-  sl.registerLazySingleton<LightAssessmentRepository>(
-    () => LightAssessmentRepository(dataSource: sl()),
-  );
+  sl.registerLazySingleton<LightAssessmentDataSource>(() => LightAssessmentDataSource(plantDataSource: sl()));
+  sl.registerLazySingleton<LightAssessmentRepository>(() => LightAssessmentRepository(dataSource: sl()));
   sl.registerLazySingleton<LightAssessmentUseCases>(
     () => LightAssessmentUseCases(
       repository: sl(),
@@ -248,61 +197,30 @@ Future<void> init() async {
         final timeline = await sl<PlantPhotoTimelineUseCases>().getTimeline(plantId);
         return timeline.isNotEmpty ? timeline.first : null;
       },
-      addPhoto: (plantId, image) => sl<PlantPhotoTimelineUseCases>().addPhoto(
-        plantId,
-        image,
-        date: DateTime.now(),
-      ),
+      addPhoto: (plantId, image) => sl<PlantPhotoTimelineUseCases>().addPhoto(plantId, image, date: DateTime.now()),
     ),
   );
 
   // Diagnosis
-  sl.registerLazySingleton<DiagnosisDataSource>(
-    DiagnosisDataSource.new,
-  );
-  sl.registerLazySingleton<DiagnosisEngine>(
-    DiagnosisEngine.new,
-  );
-  sl.registerLazySingleton<DiagnosisRepository>(
-    () => DiagnosisRepository(
-      engine: sl(),
-      dataSource: sl(),
-    ),
-  );
+  sl.registerLazySingleton<DiagnosisDataSource>(DiagnosisDataSource.new);
+  sl.registerLazySingleton<DiagnosisEngine>(DiagnosisEngine.new);
+  sl.registerLazySingleton<DiagnosisRepository>(() => DiagnosisRepository(engine: sl(), dataSource: sl()));
   sl.registerLazySingleton<AutoDiagnosisService>(
-    () => AutoDiagnosisService(
-      repository: sl(),
-      engine: sl(),
-      plantCollection: sl(),
-      roomProfiles: sl(),
-    ),
+    () => AutoDiagnosisService(repository: sl(), engine: sl(), plantCollection: sl(), roomProfiles: sl()),
   );
-  sl.registerLazySingleton<DiagnosisHistoryUseCases>(
-    () => DiagnosisHistoryUseCases(repository: sl()),
-  );
+  sl.registerLazySingleton<DiagnosisHistoryUseCases>(() => DiagnosisHistoryUseCases(repository: sl()));
 
   // Plant Names
   sl.registerLazySingleton<PlantNamesDatasource>(PlantNamesDatasource.new);
-  sl.registerLazySingleton<PlantNamesRepository>(
-    () => PlantNamesRepository(datasource: sl()),
-  );
-  sl.registerLazySingleton<PlantNamesUsecases>(
-    () => PlantNamesUsecases(repository: sl(), localeService: sl()),
-  );
+  sl.registerLazySingleton<PlantNamesRepository>(() => PlantNamesRepository(datasource: sl()));
+  sl.registerLazySingleton<PlantNamesUsecases>(() => PlantNamesUsecases(repository: sl(), localeService: sl()));
   await sl<PlantNamesDatasource>().loadPlantNames();
 
   // Plant Metrics
-  sl.registerLazySingleton<MetricDefinitionDataSource>(
-    MetricDefinitionDataSource.new,
-  );
-  sl.registerLazySingleton<MetricMeasurementDataSource>(
-    MetricMeasurementDataSource.new,
-  );
+  sl.registerLazySingleton<MetricDefinitionDataSource>(MetricDefinitionDataSource.new);
+  sl.registerLazySingleton<MetricMeasurementDataSource>(MetricMeasurementDataSource.new);
   sl.registerLazySingleton<MetricRepository>(
-    () => MetricRepository(
-      definitionDataSource: sl(),
-      measurementDataSource: sl(),
-    ),
+    () => MetricRepository(definitionDataSource: sl(), measurementDataSource: sl()),
   );
   sl.registerLazySingleton<MetricUsecases>(
     () => MetricUsecases(
@@ -314,21 +232,10 @@ Future<void> init() async {
   );
 
   // Notifications
-  sl.registerLazySingleton<NotificationDataSource>(
-    NotificationDataSource.new,
-  );
-  sl.registerLazySingleton<NotificationRepository>(
-    () => NotificationRepository(datasource: sl()),
-  );
-  sl.registerLazySingleton<FlutterLocalNotificationsPlugin>(
-    FlutterLocalNotificationsPlugin.new,
-  );
-  sl.registerLazySingleton<NotificationUsecases>(
-    () => NotificationUsecases(
-      repository: sl(),
-      plugin: sl(),
-    ),
-  );
+  sl.registerLazySingleton<NotificationDataSource>(NotificationDataSource.new);
+  sl.registerLazySingleton<NotificationRepository>(() => NotificationRepository(datasource: sl()));
+  sl.registerLazySingleton<FlutterLocalNotificationsPlugin>(FlutterLocalNotificationsPlugin.new);
+  sl.registerLazySingleton<NotificationUsecases>(() => NotificationUsecases(repository: sl(), plugin: sl()));
   sl.registerLazySingleton<NotificationReconciler>(
     () => NotificationReconciler(
       repository: sl(),
@@ -352,11 +259,7 @@ Future<void> init() async {
     ),
   );
   sl.registerLazySingleton<PlantDeletionCoordinator>(
-    () => PlantDeletionCoordinator(
-      plantCollection: sl(),
-      dataCleanup: sl(),
-      pendingDeletes: sl(),
-    ),
+    () => PlantDeletionCoordinator(plantCollection: sl(), dataCleanup: sl(), pendingDeletes: sl()),
   );
 
   // Aggregate wiring

@@ -8,8 +8,7 @@ import 'package:openplants/pages/plant_collection/plant_collection_item_entity.d
 class LightAssessmentDataSource {
   final PlantCollectionDataSource _plantDataSource;
 
-  const LightAssessmentDataSource({required PlantCollectionDataSource plantDataSource})
-      : _plantDataSource = plantDataSource;
+  const LightAssessmentDataSource({required this._plantDataSource});
 
   /// Load the current light level for a plant.
   Future<LightLevel?> loadLightLevel(String plantId) async {

@@ -9,6 +9,7 @@ import 'package:openplants/pages/diagnosis/diagnosis_repository.dart';
 import 'package:openplants/pages/diagnosis/diagnosis_usecases.dart';
 import 'package:openplants/pages/plant_collection/plant_collection_datasource.dart';
 import 'package:openplants/pages/plant_collection/plant_collection_repository.dart';
+import 'package:openplants/pages/plant_collection/plant_collection_item_entity.dart';
 import 'package:openplants/pages/plant_collection/plant_collection_usecases.dart';
 import 'package:openplants/pages/symptom_logger/symptom_logger_datasource.dart';
 import 'package:openplants/pages/symptom_logger/symptom_logger_item_entity.dart';
@@ -79,6 +80,40 @@ void main() {
     expect(savedEntry.id, isNotEmpty);
     expect(savedEntry.diagnosisResultId, isNull);
     expect((await symptomDataSource.loadAllEntries()).single.id, savedEntry.id);
+  });
+
+  test('severe symptom does not mutate a dead plant', () async {
+    SharedPreferences.setMockInitialValues({});
+    final plantDataSource = PlantCollectionDataSource();
+    final deadPlant = PlantEntity(
+      id: 'plant-1',
+      name: 'Dead Fern',
+      deadAt: DateTime(2026),
+      createdAt: DateTime(2025),
+      updatedAt: DateTime(2025),
+    );
+    await plantDataSource.savePlants([deadPlant]);
+    final useCases = SymptomLoggerUseCases(
+      repository: SymptomLoggerRepository(dataSource: SymptomLoggerDataSource()),
+      plantCollection: PlantCollectionUsecases(
+        repository: PlantCollectionRepository(dataSource: plantDataSource),
+      ),
+    );
+    final entry = SymptomLogEntry(
+      id: '',
+      plantId: 'plant-1',
+      symptomTypes: const [PlantSymptom.yellowingLeaves],
+      severity: Severity.severe,
+      affectedParts: const [AffectedPart.leaves],
+      onsetTiming: OnsetTiming.today,
+      createdAt: DateTime(2026),
+    );
+
+    await useCases.logSymptom(entry);
+
+    final stored = (await plantDataSource.loadPlants()).single;
+    expect(stored.isDead, isTrue);
+    expect(stored.careStatus, CareStatus.happy);
   });
 }
 

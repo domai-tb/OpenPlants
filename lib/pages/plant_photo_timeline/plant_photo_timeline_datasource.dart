@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
@@ -29,16 +31,15 @@ class PlantPhotoTimelineDataSource {
     final photoId = _uuid.v4();
     final targetPath = '${plantPhotoDir.path}/$photoId.jpg';
 
-    // Compress the image to JPEG at 80% quality
+    // Compress the image to JPEG at 80% quality on a background isolate.
     final bytes = await image.readAsBytes();
-    final decoded = img.decodeImage(bytes);
-    if (decoded == null) {
+    final compressed = await Isolate.run(() => encodeJpegBytes(bytes));
+    if (compressed == null) {
       // Fallback: copy original file if decoding fails
       await image.copy(targetPath);
       return targetPath;
     }
 
-    final compressed = img.encodeJpg(decoded, quality: 80);
     await File(targetPath).writeAsBytes(compressed);
     return targetPath;
   }
@@ -64,4 +65,19 @@ class PlantPhotoTimelineDataSource {
   bool photoFileExists(String filePath) {
     return File(filePath).existsSync();
   }
+}
+
+/// Encodes [bytes] as a JPEG at 80% quality, or null when decoding fails.
+///
+/// Top-level so it can run on a background isolate.
+Uint8List? encodeJpegBytes(Uint8List bytes) {
+  final img.Image? decoded;
+  try {
+    decoded = img.decodeImage(bytes);
+  } catch (_) {
+    // Some decoders throw instead of returning null on invalid input.
+    return null;
+  }
+  if (decoded == null) return null;
+  return img.encodeJpg(decoded, quality: 80);
 }

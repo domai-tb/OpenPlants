@@ -19,14 +19,16 @@ class NotificationUsecases {
   bool get hasResolvedLocalTimezone => _hasResolvedLocalTimezone;
 
   NotificationUsecases({
-    required NotificationRepository repository,
-    required FlutterLocalNotificationsPlugin plugin,
-  })  : _repository = repository,
-        _plugin = plugin;
+    required this._repository,
+    required this._plugin,
+  });
 
   /// Initialize the notification plugin.
   Future<NotificationPayload?> initialize({required void Function(NotificationPayload) onNotificationTap}) async {
-    const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+    // Status bar icons are alpha-masked, so use the monochrome drawable, not the colored foreground.
+    // Bare resource name: the `@drawable/` prefix is only resolved from API 28,
+    // while the app supports API 26.
+    const androidSettings = AndroidInitializationSettings('ic_launcher_monochrome');
     const iosSettings = DarwinInitializationSettings(
       requestAlertPermission: false,
       requestBadgePermission: false,

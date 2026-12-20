@@ -67,12 +67,10 @@ class PlantDeletionCoordinator {
   final PendingPlantDeletionDataSource _pendingDeletes;
 
   const PlantDeletionCoordinator({
-    required PlantCollectionUsecases plantCollection,
-    required PlantDataCleanup dataCleanup,
-    required PendingPlantDeletionDataSource pendingDeletes,
-  })  : _plantCollection = plantCollection,
-        _dataCleanup = dataCleanup,
-        _pendingDeletes = pendingDeletes;
+    required this._plantCollection,
+    required this._dataCleanup,
+    required this._pendingDeletes,
+  });
 
   /// Completes a plant deletion, leaving a durable marker if it fails.
   Future<void> deletePlant(String plantId) async {

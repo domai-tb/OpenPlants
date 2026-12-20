@@ -80,9 +80,7 @@ class _TestAssetBundle extends AssetBundle {
   final String? _content;
   final Error? _error;
 
-  _TestAssetBundle({String? content, Error? error})
-      : _content = content,
-        _error = error;
+  _TestAssetBundle({this._content, this._error});
 
   @override
   Future<String> loadString(String key, {bool cache = true}) async {

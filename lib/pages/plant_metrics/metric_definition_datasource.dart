@@ -11,7 +11,7 @@ class MetricDefinitionDataSource {
   LocalCollectionCodec<MetricDefinition>? _codec;
   SharedPreferences? _prefs;
 
-  MetricDefinitionDataSource({SharedPreferences? prefs}) : _prefs = prefs;
+  MetricDefinitionDataSource({this._prefs});
 
   Future<LocalCollectionCodec<MetricDefinition>> _getCodec() async {
     if (_codec != null) return _codec!;

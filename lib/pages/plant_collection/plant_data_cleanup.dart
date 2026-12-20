@@ -20,18 +20,13 @@ class PlantDataCleanup {
   final MetricUsecases? _metricUsecases;
 
   PlantDataCleanup({
-    required PlantJournalUseCases journalUsecases,
-    required SymptomLoggerUseCases symptomUsecases,
-    required DiagnosisHistoryUseCases diagnosisHistoryUsecases,
-    required PlantPhotoTimelineUseCases photoTimelineUsecases,
-    required CareScheduleUsecases careScheduleUsecases,
-    MetricUsecases? metricUsecases,
-  })  : _journalUsecases = journalUsecases,
-        _symptomUsecases = symptomUsecases,
-        _diagnosisHistoryUsecases = diagnosisHistoryUsecases,
-        _photoTimelineUsecases = photoTimelineUsecases,
-        _careScheduleUsecases = careScheduleUsecases,
-        _metricUsecases = metricUsecases;
+    required this._journalUsecases,
+    required this._symptomUsecases,
+    required this._diagnosisHistoryUsecases,
+    required this._photoTimelineUsecases,
+    required this._careScheduleUsecases,
+    this._metricUsecases,
+  });
 
   /// Delete all associated data for [plantId] across all data sources.
   ///

@@ -9,7 +9,7 @@ class NotificationDataSource {
   LocalCollectionCodec<ScheduledNotification>? _codec;
   SharedPreferences? _prefs;
 
-  NotificationDataSource({SharedPreferences? prefs}) : _prefs = prefs;
+  NotificationDataSource({this._prefs});
 
   Future<LocalCollectionCodec<ScheduledNotification>> _getCodec() async {
     if (_codec != null) return _codec!;

@@ -14,12 +14,10 @@ class SymptomLoggerUseCases {
   final AutoDiagnosisService? _autoDiagnosis;
 
   const SymptomLoggerUseCases({
-    required SymptomLoggerRepository repository,
-    required PlantCollectionUsecases plantCollection,
-    AutoDiagnosisService? autoDiagnosis,
-  })  : _repository = repository,
-        _plantCollection = plantCollection,
-        _autoDiagnosis = autoDiagnosis;
+    required this._repository,
+    required this._plantCollection,
+    this._autoDiagnosis,
+  });
 
   /// Logs a new symptom entry for a plant.
   ///
@@ -34,7 +32,7 @@ class SymptomLoggerUseCases {
       try {
         final plants = await _plantCollection.loadPlants();
         final plant = plants.where((p) => p.id == entry.plantId).firstOrNull;
-        if (plant != null && plant.careStatus != CareStatus.needsAttention) {
+        if (plant != null && !plant.isDead && plant.careStatus != CareStatus.needsAttention) {
           final updated = plant.copyWith(careStatus: CareStatus.needsAttention);
           await _plantCollection.updatePlant(updated);
         }
@@ -81,9 +79,12 @@ class SymptomLoggerUseCases {
   /// Deletes the draft for a plant.
   Future<void> deleteDraft(String plantId) => _repository.deleteDraft(plantId);
 
+  /// Deletes a symptom photo file that is no longer referenced.
+  Future<void> deletePhoto(String photoPath) => _repository.deletePhoto(photoPath);
+
   /// Delete all symptom entries for a plant.
   ///
-  /// Also deletes the draft for this plant.
+  /// Also deletes entry photos and the draft for this plant.
   Future<void> deleteEntriesForPlant(String plantId) => _repository.deleteEntriesForPlant(plantId);
 
   /// Returns the most recent diagnosis for [plantId], or `null` if no

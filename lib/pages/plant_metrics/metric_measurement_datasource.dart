@@ -11,7 +11,7 @@ class MetricMeasurementDataSource {
   LocalCollectionCodec<MetricMeasurement>? _codec;
   SharedPreferences? _prefs;
 
-  MetricMeasurementDataSource({SharedPreferences? prefs}) : _prefs = prefs;
+  MetricMeasurementDataSource({this._prefs});
 
   Future<LocalCollectionCodec<MetricMeasurement>> _getCodec() async {
     if (_codec != null) return _codec!;

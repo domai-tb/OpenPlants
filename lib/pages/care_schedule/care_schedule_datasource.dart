@@ -30,6 +30,13 @@ class CareScheduleDataSource {
   static const String _customCareRulesKey = 'custom_care_rules_v1';
   static const String _scheduleActionsKey = 'care_schedule_actions_v1';
 
+  /// Completions kept per plant and task type.
+  ///
+  /// Scheduling only needs the latest completion, and undo needs the previous
+  /// one. Twenty keeps recent context while making the collection size
+  /// independent of plant age.
+  static const int maxCompletionsPerTask = 20;
+
   final SharedPreferences? _prefsOverride;
   LocalCollectionCodec<TaskCompletion>? _completionsCodec;
   LocalCollectionCodec<CustomCareRuleEntity>? _customRulesCodec;
@@ -196,12 +203,39 @@ class CareScheduleDataSource {
     await codec.save(completions);
   }
 
-  /// Add a single completion event.
+  /// Add a single completion event and prune superseded history.
   ///
   /// Throws [BlockedAfterDecodeFailure] if the collection is corrupted.
   Future<void> addCompletion(TaskCompletion completion) async {
     final codec = await _getCompletionsCodec();
-    await codec.add(completion);
+    final result = await codec.load();
+    if (result.isFailure) {
+      throw BlockedAfterDecodeFailure(collection: _completionsKey);
+    }
+    final completions = result.asSuccess..add(completion);
+    await codec.save(_pruneCompletions(completions));
+  }
+
+  /// Keeps only the most recent [maxCompletionsPerTask] completions per plant
+  /// and task type, preserving the original list order.
+  static List<TaskCompletion> _pruneCompletions(List<TaskCompletion> completions) {
+    final groups = <String, List<TaskCompletion>>{};
+    for (final completion in completions) {
+      final key = '${completion.plantId}\u0000${completion.taskType.key}';
+      groups.putIfAbsent(key, () => <TaskCompletion>[]).add(completion);
+    }
+
+    final retained = <TaskCompletion>{};
+    for (final group in groups.values) {
+      if (group.length <= maxCompletionsPerTask) {
+        retained.addAll(group);
+        continue;
+      }
+      group.sort((a, b) => b.completedAt.compareTo(a.completedAt));
+      retained.addAll(group.take(maxCompletionsPerTask));
+    }
+
+    return completions.where(retained.contains).toList();
   }
 
   /// Delete a specific completion event.

@@ -7,10 +7,10 @@ OpenPlants is an open-source, privacy-friendly Flutter companion for tracking pl
 - Plant collection, care schedules, journal, and photo timeline
 - Local care reminders
 - Plant identification, symptom diagnosis, and light assessment
-- Dark mode, system text scaling, and English/German localization
+- Dark mode, system text scaling, and English/German/Spanish localization
 
-Plant identification requires ONNX model files in `assets/ml/plant-identification/`; those model files are not included
-in this checkout.
+Plant identification can download the optional ONNX model on request from the official Hugging Face repository through
+Model Information. Model weights are not bundled in the APK; photos and inference stay on-device.
 
 ## Development
 

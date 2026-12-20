@@ -317,10 +317,14 @@ class ScheduleEngine {
     CareTaskType taskType,
     String plantId,
   ) {
-    final matching = history.where((c) => c.plantId == plantId && c.taskType == taskType).toList()
-      ..sort((a, b) => b.completedAt.compareTo(a.completedAt));
-
-    return matching.isNotEmpty ? matching.first : null;
+    TaskCompletion? latest;
+    for (final completion in history) {
+      if (completion.plantId != plantId || completion.taskType != taskType) continue;
+      if (latest == null || completion.completedAt.isAfter(latest.completedAt)) {
+        latest = completion;
+      }
+    }
+    return latest;
   }
 
   static CareScheduleAction? _findActiveAction(

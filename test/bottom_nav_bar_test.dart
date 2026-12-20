@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openplants/l10n/l10n.dart';
+import 'package:openplants/l10n/l10n_x.dart';
 import 'package:openplants/pages/home/page_navigator.dart';
 import 'package:openplants/pages/home/widgets/bottom_nav_bar.dart';
 import 'package:openplants/pages/home/widgets/bottom_nav_bar_item.dart';
@@ -11,7 +12,7 @@ Widget buildNavBar({
   void Function(PageItem)? onSelectedPage,
 }) {
   return MaterialApp(
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(
       body: BottomNavBar(
@@ -97,7 +98,7 @@ void main() {
   testWidgets('BottomNavBarItem shows active icon when isActive is true', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: BottomNavBarItem(

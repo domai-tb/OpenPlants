@@ -1,6 +1,6 @@
 import 'dart:io' show File;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:openplants/core/app_scope.dart';
 import 'package:openplants/core/constants.dart';
@@ -9,6 +9,13 @@ import 'package:openplants/l10n/l10n_x.dart';
 import 'package:openplants/pages/plant_collection/plant_collection_item_entity.dart';
 import 'package:openplants/pages/plant_collection/plant_collection_usecases.dart';
 import 'package:openplants/pages/room_profiles/room_profiles_usecases.dart';
+
+const _grayscaleMatrix = <double>[
+  0.2126, 0.7152, 0.0722, 0, 0,
+  0.2126, 0.7152, 0.0722, 0, 0,
+  0.2126, 0.7152, 0.0722, 0, 0,
+  0, 0, 0, 1, 0,
+];
 
 /// Section widget that displays the plant collection as a searchable,
 /// filterable grid within the today dashboard.
@@ -33,6 +40,9 @@ class PlantGridSection extends StatefulWidget {
   /// filter chips in the fixed section of the page layout.
   final ValueChanged<Map<String, String>>? onRoomNamesChanged;
 
+  /// Whether dead plants are included. Defaults to false.
+  final bool deadOnly;
+
   const PlantGridSection({
     super.key,
     required this.onNavigateToPlantDetail,
@@ -40,6 +50,7 @@ class PlantGridSection extends StatefulWidget {
     this.filterStatus,
     this.filterRoomId,
     this.onRoomNamesChanged,
+    this.deadOnly = false,
   });
 
   @override
@@ -73,7 +84,8 @@ class PlantGridSectionState extends State<PlantGridSection> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.query != widget.query ||
         oldWidget.filterStatus != widget.filterStatus ||
-        oldWidget.filterRoomId != widget.filterRoomId) {
+        oldWidget.filterRoomId != widget.filterRoomId ||
+        oldWidget.deadOnly != widget.deadOnly) {
       _load();
     }
   }
@@ -93,6 +105,9 @@ class PlantGridSectionState extends State<PlantGridSection> {
       }
 
       var plants = await _usecases.loadPlants();
+      plants = widget.deadOnly
+          ? plants.where((plant) => plant.isDead).toList()
+          : plants.where((plant) => !plant.isDead).toList();
       final query = widget.query.trim().toLowerCase();
       if (query.isNotEmpty) {
         plants = plants.where((plant) => plant.name.toLowerCase().contains(query)).toList();
@@ -171,17 +186,42 @@ class PlantGridSectionState extends State<PlantGridSection> {
           children: [
             // Photo area.
             Expanded(
-              child: Container(
-                width: double.infinity,
-                color: theme.colorScheme.surfaceContainerHighest,
-                child: plant.photoPath != null
-                    ? Image.file(
-                        File(plant.photoPath!),
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => _plantPlaceholder(theme),
-                      )
-                    : _plantPlaceholder(theme),
-              ),
+              child: plant.isDead
+                  ? Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ColorFiltered(
+                          colorFilter: const ColorFilter.matrix(_grayscaleMatrix),
+                          child: plant.photoPath != null
+                              ? Image.file(
+                                  File(plant.photoPath!),
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => _plantPlaceholder(theme),
+                                )
+                              : _plantPlaceholder(theme),
+                        ),
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                            child: const Text('💀', style: TextStyle(fontSize: 16)),
+                          ),
+                        ),
+                      ],
+                    )
+                  : Container(
+                      width: double.infinity,
+                      color: theme.colorScheme.surfaceContainerHighest,
+                      child: plant.photoPath != null
+                          ? Image.file(
+                              File(plant.photoPath!),
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => _plantPlaceholder(theme),
+                            )
+                          : _plantPlaceholder(theme),
+                    ),
             ),
             // Info area.
             Padding(
@@ -213,12 +253,21 @@ class PlantGridSectionState extends State<PlantGridSection> {
                         width: 8,
                         height: 8,
                         decoration: BoxDecoration(
-                          color: _careStatusColor(plant.effectiveCareStatus),
+                          color: plant.isDead ? theme.colorScheme.onSurfaceVariant : _careStatusColor(plant.effectiveCareStatus),
                           shape: BoxShape.circle,
                         ),
                       ),
                       const SizedBox(width: 4),
-                      if (plant.roomId != null && _roomNames.containsKey(plant.roomId))
+                      if (plant.isDead)
+                        Flexible(
+                          child: Text(
+                            context.l10n.plantDead,
+                            style: theme.textTheme.labelSmall,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        )
+                      else if (plant.roomId != null && _roomNames.containsKey(plant.roomId))
                         Flexible(
                           child: Text(
                             _roomNames[plant.roomId]!,

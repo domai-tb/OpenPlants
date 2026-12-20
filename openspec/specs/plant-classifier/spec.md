@@ -8,7 +8,7 @@ Provides the ONNX-based image classification pipeline: model loading, image prep
 
 ### Requirement: ONNX session lifecycle
 
-The system SHALL create a single ONNX Runtime session from the installed model package on first use and reuse it for all subsequent inference calls. The session SHALL be disposed when the plant identification feature is no longer needed and closed before its package is replaced or removed.
+The system SHALL create one ONNX Runtime session from the active installed model on first use and reuse it for inference. It SHALL close the session before the package is replaced or removed.
 
 #### Scenario: Session initialization on first inference
 - **WHEN** the classifier receives its first inference request and a model is installed
@@ -20,7 +20,12 @@ The system SHALL create a single ONNX Runtime session from the installed model p
 
 #### Scenario: Session disposal
 - **WHEN** the classifier is disposed or the active package is about to change
-- **THEN** the ONNX Runtime session and all associated native resources are released
+- **THEN** the ONNX session and associated native resources are released
+
+#### Scenario: Package changes during inference
+- **WHEN** replacement or removal is requested while inference is running
+- **THEN** new inference is blocked, active inference completes, and the session closes before package files change
+- **AND** the next inference uses graph and labels from the same active package
 
 #### Scenario: No model is installed
 - **WHEN** the classifier receives an inference request without an installed model
@@ -76,19 +81,19 @@ The system SHALL map the top-k highest-probability indices to species names usin
 
 ### Requirement: Label file loading
 
-The system SHALL load `labels.json` from the same installed model package as the ONNX graph and maintain a map from string indices to Latin species names.
+The system SHALL load `labels.json` from the same installed model package as the ONNX graph and map integer output indices to Latin species names.
 
 #### Scenario: Labels loaded from installed package
 - **WHEN** the classifier initializes with an installed model
 - **THEN** the matching `labels.json` is decoded and available for index-to-name lookup
 
 #### Scenario: Labels loaded from asset
-- **WHEN** the classifier migrates a compatible legacy cached model
+- **WHEN** a compatible legacy model cache is migrated
 - **THEN** the bundled `labels.json` is copied into the installed package and decoded for index-to-name lookup
 
 #### Scenario: Missing labels file
-- **WHEN** `labels.json` cannot be found or parsed in the installed package
-- **THEN** the system returns an initialization error with a descriptive message
+- **WHEN** `labels.json` is missing or cannot be parsed
+- **THEN** initialization fails with a descriptive error
 
 ### Requirement: Classifier package files stay paired
 

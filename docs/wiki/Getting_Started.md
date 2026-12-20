@@ -40,6 +40,17 @@ fvm dart format --line-length=120 .
 
 Do not use bare `flutter` or `dart`: doing so can select a different SDK version from the one configured by `.fvmrc`.
 
+## Optional Plant Identification Model
+
+Plant identification runs locally after its optional model is installed. The model is not bundled in the app. Open **Model Information** or **Settings**, then choose **Download model** to fetch these files from the [official OpenPlants ONNX repository](https://huggingface.co/domai-tb/OpenPlants-Identification-ViT-Base-Patch16-224-ONNX):
+
+- `model.onnx`
+- `model.onnx.data`
+- `labels.json`
+- `onnx_export_info.json`
+
+The app downloads and validates the four files together, then stores them privately. Downloading requires internet access; photos and identification stay on-device. Identification must be enabled in Settings after the model is installed. Plant-care features work without the model.
+
 ## Before Opening a Pull Request
 
 Run `fvm flutter analyze` and `fvm flutter test`. When adding localized text, update every supported ARB file and run `fvm flutter gen-l10n` before validating the app.

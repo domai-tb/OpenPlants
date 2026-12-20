@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openplants/l10n/l10n.dart';
+import 'package:openplants/l10n/l10n_x.dart';
 import 'package:openplants/pages/light_assessment/light_assessment_datasource.dart';
 import 'package:openplants/pages/light_assessment/light_assessment_page.dart';
 import 'package:openplants/pages/light_assessment/light_assessment_repository.dart';
@@ -66,7 +67,7 @@ void main() {
 Widget _buildApp(LightAssessmentUseCases usecases, {required Locale locale}) {
   return MaterialApp(
     locale: locale,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: LightAssessmentPage(
       plantId: 'plant-1',
@@ -80,7 +81,7 @@ LightAssessmentUseCases _createUsecases(_MemoryLightAssessmentDataSource dataSou
   return LightAssessmentUseCases(
     repository: LightAssessmentRepository(dataSource: dataSource),
     getLatestPhoto: (_) async => null,
-    addPhoto: (_, __) async => throw StateError('Photo adding is unused in this test'),
+    addPhoto: (_, _) async => throw StateError('Photo adding is unused in this test'),
   );
 }
 

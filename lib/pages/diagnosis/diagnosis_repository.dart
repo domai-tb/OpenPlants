@@ -15,11 +15,9 @@ class DiagnosisRepository {
   final Uuid _uuid;
 
   DiagnosisRepository({
-    required DiagnosisEngine engine,
-    required DiagnosisDataSource dataSource,
-  })  : _engine = engine,
-        _dataSource = dataSource,
-        _uuid = const Uuid();
+    required this._engine,
+    required this._dataSource,
+  })  : _uuid = const Uuid();
 
   /// Evaluates the given [context] and returns ranked causes.
   DiagnosisResult evaluate(DiagnosisContext context) {

@@ -18,10 +18,9 @@ class LightAssessmentUseCases {
 
   const LightAssessmentUseCases({
     required this.repository,
-    required GetLatestPhotoFn getLatestPhoto,
-    required AddPhotoFn addPhoto,
-  })  : _getLatestPhoto = getLatestPhoto,
-        _addPhoto = addPhoto;
+    required this._getLatestPhoto,
+    required this._addPhoto,
+  });
 
   /// Get the current light level for a plant. Returns null if not set.
   Future<LightLevel?> getLightLevel(String plantId) => repository.getLightLevel(plantId);

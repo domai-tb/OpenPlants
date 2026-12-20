@@ -23,4 +23,4 @@ fi
 # Run the export
 python "$SCRIPT_DIR/convert_to_onnx.py" \
   --model domai-tb/OpenPlants-Identification-ViT-Base-Patch16-224 \
-  --out "$SCRIPT_DIR/../assets/ml/plant-identification"
+  --out "$SCRIPT_DIR/../build/model-export"

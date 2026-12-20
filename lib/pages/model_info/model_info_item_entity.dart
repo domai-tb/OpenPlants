@@ -7,6 +7,9 @@ class ModelInfoItem {
   final int labelCount;
   final String confidenceDescription;
   final String url;
+  final bool isInstalled;
+  final String? sourceRevision;
+  final String? fingerprint;
 
   const ModelInfoItem({
     required this.name,
@@ -16,9 +19,11 @@ class ModelInfoItem {
     required this.labelCount,
     required this.confidenceDescription,
     required this.url,
+    this.isInstalled = false,
+    this.sourceRevision,
+    this.fingerprint,
   });
 
-  /// Creates a [ModelInfoItem] from a parsed JSON map.
   factory ModelInfoItem.fromJson(Map<String, dynamic> json) {
     return ModelInfoItem(
       name: json['name'] as String,
@@ -28,6 +33,9 @@ class ModelInfoItem {
       labelCount: json['labelCount'] as int,
       confidenceDescription: json['confidenceDescription'] as String,
       url: json['url'] as String,
+      isInstalled: json['isInstalled'] as bool? ?? false,
+      sourceRevision: json['sourceRevision'] as String?,
+      fingerprint: json['fingerprint'] as String?,
     );
   }
 }
