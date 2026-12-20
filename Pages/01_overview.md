@@ -18,8 +18,8 @@ OpenPlants exposes three primary navigation destinations: **Today**, **Care Sche
 
 ## Reference and Identification
 
-- **Plant Identification** — identifies a plant from an image when compatible ONNX model files are supplied in `assets/ml/plant-identification/`. Model files are not included in this checkout.
+- **Plant Identification** — identifies plant photos with the optional ONNX model downloaded on request from the official Hugging Face repository through Model Information. Model weights are not bundled in the APK; photos and inference stay on-device.
 - **Species Library** — provides species information and care-plan data.
-- **Model Info** — presents metadata supplied alongside an identification model.
+- **Model Info** — presents installed model metadata and offers download, replacement, and removal.
 
 Each feature owns its presentation, use cases, repository, data source, and domain data where those layers apply. See [Architecture](Architecture) for the dependency rules.
