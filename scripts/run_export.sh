@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# The model can be downloaded within the app. 
+# No bundling is required anymore.
+#   - https://github.com/domai-tb/OpenPlants/issues/12
+#   - https://github.com/domai-tb/OpenPlants/pull/20
+exit 0
+
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 VENV_DIR="$SCRIPT_DIR/.venv"
 REQ_FILE="$SCRIPT_DIR/requirements.txt"
