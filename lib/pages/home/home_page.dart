@@ -219,7 +219,7 @@ class HomePageState extends State<HomePage> {
                     children: [
                       Padding(
                         padding: EdgeInsets.only(
-                          bottom: bottomNavBarHeight + MediaQuery.of(context).padding.bottom,
+                          bottom: bottomNavBarHeight + MediaQuery.of(context).viewPadding.bottom,
                         ),
                         child: PageView.builder(
                           physics: swipeDisabled ? const NeverScrollableScrollPhysics() : const ScrollPhysics(),

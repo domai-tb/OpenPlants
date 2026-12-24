@@ -25,37 +25,42 @@ class BottomNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Container(
-      height: bottomNavBarHeight,
-      padding: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(15),
-          topRight: Radius.circular(15),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: theme.colorScheme.shadow,
-            blurRadius: 5,
-            offset: const Offset(0, -1),
+    return SafeArea(
+      top: false,
+      left: false,
+      right: false,
+      child: Container(
+        height: bottomNavBarHeight,
+        padding: const EdgeInsets.only(bottom: 16),
+        decoration: BoxDecoration(
+          color: theme.cardColor,
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(15),
+            topRight: Radius.circular(15),
           ),
-        ],
-      ),
-      child: Row(
-        children: pages.map((page) {
-          final presentation = pageItemPresentation(context, page);
-
-          return Expanded(
-            child: BottomNavBarItem(
-              title: presentation.title,
-              activeIcon: presentation.activeIcon,
-              inactiveIcon: presentation.inactiveIcon,
-              onTap: () => onSelectedPage(page),
-              isActive: currentPage == page,
+          boxShadow: [
+            BoxShadow(
+              color: theme.colorScheme.shadow,
+              blurRadius: 5,
+              offset: const Offset(0, -1),
             ),
-          );
-        }).toList(),
+          ],
+        ),
+        child: Row(
+          children: pages.map((page) {
+            final presentation = pageItemPresentation(context, page);
+
+            return Expanded(
+              child: BottomNavBarItem(
+                title: presentation.title,
+                activeIcon: presentation.activeIcon,
+                inactiveIcon: presentation.inactiveIcon,
+                onTap: () => onSelectedPage(page),
+                isActive: currentPage == page,
+              ),
+            );
+          }).toList(),
+        ),
       ),
     );
   }
